@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบจองรถยนต์ราชการ · สสอ.ศรีราชา</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g:#00683B;--gd:#004D2B;--gl:#E2EFE8;--gxl:#EEF6F1;--bg:#F3F7F5;--line:#DDE7E0;--line2:#C9D6CD;
+  --ink:#1C2B22;--ink2:#33463A;--mut:#4A5A50;--gold:#C9A227;
+  --ok-bg:#DDF3E3;--ok:#14632C;--warn-bg:#FFF1C7;--warn:#6B5200;--bad-bg:#FCE3E0;--bad:#8A1F17;--gray-bg:#EEF1EF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',sans-serif;font-size:15px}
+a{color:var(--g);text-decoration:none}a:hover{color:var(--gd)}
+h1,h2,h3{margin:0}
+h1{font-family:'Prompt',sans-serif;font-size:26px;font-weight:600;color:var(--gd)}
+h2{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* layout */
+.topbar{background:var(--g);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 20px;position:sticky;top:0;z-index:20}
+.topbar img{width:48px;height:48px;border-radius:50%;background:#fff;flex:none}
+.brand b{display:block;font-family:'Prompt',sans-serif;font-size:18px;font-weight:600;line-height:1.2}
+.brand span{font-size:13px;opacity:.9}
+.topbar .sp{flex:1}
+.me{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:10px;padding:5px 12px 5px 5px;border:0;color:#fff;cursor:pointer;min-height:44px}
+.me .av{width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center}
+.me small{display:block;font-size:12px;opacity:.85;text-align:left}
+.menubtn{display:none;width:44px;height:44px;border-radius:10px;border:0;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.shell{display:flex;min-height:calc(100vh - 68px)}
+nav.side{width:240px;flex:none;background:#fff;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+nav.side a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:var(--ink2);font-weight:500}
+nav.side a:hover{background:var(--gxl)}
+nav.side a.on{background:var(--gl);color:var(--gd);font-weight:700}
+nav.side .grp{font-size:12px;color:var(--mut);padding:12px 14px 4px;font-weight:600}
+nav.side svg{width:20px;height:20px;flex:none}
+.badge{margin-left:auto;background:#F2A900;color:var(--ink);font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px}
+.badge.red{background:#D93025;color:#fff}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.sub{color:var(--mut);margin-top:4px}
+
+/* components */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card.flush{padding:0;overflow:hidden}
+.card .ch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.card.flush .ch{padding:16px 20px;margin:0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.kpi .l{color:var(--mut);font-size:14px}.kpi .n{font-family:'Prompt',sans-serif;font-size:30px;font-weight:600;color:var(--gd)}
+.kpi .n small{font-size:14px;color:var(--mut);font-weight:500}
+.kpi.warn{background:#FFF8E5;border-color:#F3DC9B}.kpi.warn .n{color:#8A6A00}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.in{width:100%;min-height:44px;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;background:#fff;font-size:15px}
+.in:focus{outline:2px solid var(--g);outline-offset:-1px;border-color:var(--g)}
+textarea.in{resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--gxl)}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.pri:hover{background:var(--gd)}
+.btn.danger{border:1.5px solid #D93025;color:#B3261E;background:#fff}.btn.danger:hover{background:#FFF5F4}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-warn{background:var(--warn-bg);color:var(--warn)}
+.p-bad{background:var(--bad-bg);color:var(--bad)}.p-gray{background:var(--gray-bg);color:var(--mut)}.p-blue{background:#E1ECF7;color:#184E86}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:7px;padding:7px 14px;cursor:pointer;color:var(--ink2)}
+.seg button.on{background:var(--g);color:#fff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:#fff;cursor:pointer}
+.chip.on{border:1.5px solid var(--g);background:var(--gl);color:var(--gd);font-weight:700}
+.vpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vpick button{text-align:left;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vpick button b{font-size:16px}.vpick button small{display:block;color:var(--mut);font-size:13px}
+.vpick button.on{border:2px solid var(--g);background:var(--gxl)}
+.vpick button:disabled{background:#F6F7F6;color:#5F6B64;cursor:not-allowed}
+.note{border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;display:flex;gap:10px}
+.note.g{background:var(--gl);color:#14432A}.note.y{background:#FFF8E5;border:1px solid #F3DC9B;color:#5A4500}.note.r{background:#FCE8E6;border:1px solid #F4B9B2;color:#7A1C14}
+.muted{color:var(--mut)}.right{text-align:right}.nowrap{white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+
+/* tables */
+.tw{overflow-x:auto}
+table.t{border-collapse:separate;border-spacing:0;width:100%}
+table.t th{font-weight:600;font-size:13px;color:var(--ink2);text-align:left;padding:11px 12px;background:var(--gxl);border-bottom:1px solid var(--line2);white-space:nowrap}
+table.t td{padding:11px 12px;border-bottom:1px solid #EDF2EE;vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t tfoot td{font-weight:700;background:var(--bg)}
+
+/* timeline */
+.tl{min-width:760px;display:flex;flex-direction:column;gap:8px}
+.tl .r{display:flex;align-items:center}
+.tl .lab{width:170px;flex:none}.tl .lab b{display:block}.tl .lab small{color:var(--mut);font-size:12px}
+.tl .track{flex:1;position:relative;height:40px;background:var(--bg);border-radius:8px}
+.tl .bar{position:absolute;top:4px;bottom:4px;border-radius:6px;font-size:13px;padding:0 8px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;color:#fff;background:var(--g);cursor:pointer}
+.tl .bar.pend{background:#F2A900;color:var(--ink)}
+.tl .bar.done{background:#7A8F82}
+.tl .hrs{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.tl .off{background:repeating-linear-gradient(45deg,#E6EAE7 0 8px,#F4F6F4 8px 16px);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut)}
+
+/* request cards */
+.rq{display:flex;flex-wrap:wrap;gap:20px}
+.rq .info{flex:2 1 420px;display:flex;flex-direction:column;gap:8px}
+.rq .act{flex:1 1 280px;background:var(--bg);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px}
+.kv span{color:var(--mut)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.steps i{font-style:normal;color:#7A887F}
+.steps span{border-radius:6px;padding:3px 8px;font-weight:600}
+
+/* monthly grid report */
+table.mg{border-collapse:collapse;font-size:13px;min-width:1500px}
+table.mg th,table.mg td{border:1px solid #B9C7BE;padding:4px 5px;text-align:center;white-space:nowrap}
+table.mg thead th{background:var(--g);color:#fff;font-weight:600}
+table.mg td.veh{text-align:left;font-weight:700;min-width:150px;background:#fff}
+table.mg td.lb{text-align:left;color:var(--ink2);background:#fff}
+table.mg td.lf{background:#E8EEF8;font-weight:600}
+table.mg tr.km td.d{font-weight:600}
+table.mg tr.us td.d{font-size:11px;color:var(--mut);max-width:64px;overflow:hidden;text-overflow:ellipsis}
+table.mg td.wk{background:#F6F6F6}
+table.mg tr.sep td{border-top:2px solid var(--gd)}
+table.mg td.tot{background:var(--gxl);font-weight:700}
+
+/* modal / toast */
+.ov{position:fixed;inset:0;background:rgba(10,30,20,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:560px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.modal .mf{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;z-index:60;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#toast.err{background:#B3261E}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.55);z-index:55;display:flex;align-items:center;justify-content:center}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--gl);border-top-color:var(--g);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* login */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,var(--g) 0 42%,var(--bg) 42%)}
+.login .box{background:#fff;border-radius:18px;padding:32px 28px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.login img{width:96px;height:96px;align-self:center}
+
+/* print แบบ 3 */
+#printArea{display:none}
+.f3{width:210mm;min-height:297mm;padding:18mm 20mm;background:#fff;font-family:'Sarabun',sans-serif;font-size:16px;line-height:1.85;color:#000;margin:0 auto}
+.f3 .u{border-bottom:1px dotted #333;padding:0 6px;font-weight:600}
+.f3 .c{text-align:center;line-height:1.6}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  #app,#toast,#busy,.ov{display:none!important}
+  #printArea{display:block!important}
+}
+
+@media (max-width:900px){
+  .menubtn{display:inline-flex;align-items:center;justify-content:center}
+  nav.side{position:fixed;top:68px;left:0;bottom:0;z-index:30;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.1);overflow:auto}
+  nav.side.open{transform:none}
+  main{padding:18px 14px 60px}
+  .g3,.g4,.g6,.vpick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brand span,.me small,.me .nm{display:none}
+}
+@media (max-width:560px){
+  .g2,.g3,.g4,.g6,.vpick,.kv{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  h1{font-size:22px}
+  .tl .lab{width:96px}.tl{min-width:640px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="printArea"></div>
+<div id="busy" class="hidden"><div class="spin" role="status" aria-label="กำลังโหลด"></div></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+/* ========= CONFIG ========= */
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+/* ========= STATE ========= */
+const S = { token: localStorage.getItem('cb_token') || '', user: null, boot: null, cache: {} };
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n, d = 0) => n === null || n === undefined || n === '' || isNaN(n) ? '–' : Number(n).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const MONF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const DOW = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const thD = iso => { if (!iso) return '–'; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return d + ' ' + MON[m - 1] + ' ' + (y + 543); };
+const thDLong = iso => { const [y, m, d] = iso.split('-').map(Number); const w = new Date(y, m - 1, d).getDay(); return 'วัน' + DOW[w] + 'ที่ ' + d + ' ' + MONF[m - 1] + ' ' + (y + 543); };
+const thMonth = ym => { const [y, m] = ym.split('-').map(Number); return MONF[m - 1] + ' ' + (y + 543); };
+const thRange = (s, e) => s.slice(0, 10) === e.slice(0, 10) ? thD(s) + ' ' + s.slice(11) + '–' + e.slice(11) : thD(s) + ' ' + s.slice(11) + ' – ' + thD(e) + ' ' + e.slice(11);
+const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const t = new Date(y, m - 1 + n, 1); return t.getFullYear() + '-' + pad(t.getMonth() + 1); };
+const ROLE = { user: 'เจ้าหน้าที่', head: 'หัวหน้ากลุ่ม', director: 'สาธารณสุขอำเภอ', dispatcher: 'ผู้จัดคิวรถ', admin: 'ผู้ดูแลระบบ' };
+const can = (...roles) => S.user && (S.user.role === 'admin' || roles.includes(S.user.role));
+const statusPill = (st, txt) => {
+  const cls = { APPROVED: 'p-ok', COMPLETED: 'p-gray', REJECTED: 'p-bad', CANCELLED: 'p-gray', PENDING_DISPATCH: 'p-blue' }[st] || 'p-warn';
+  return `<span class="pill ${cls}">${esc(txt)}</span>`;
+};
+const vehicleById = id => (S.boot?.vehicles || []).find(v => v.vehicle_id === id);
+
+/* ========= API ========= */
+async function api(action, data = {}, opt = {}) {
+  if (!API_URL || API_URL.startsWith('PASTE')) throw new Error('ยังไม่ได้ตั้งค่า API_URL ใน index.html');
+  if (!opt.quiet) busy(true);
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, token: S.token, ...data }) });
+    const j = await res.json();
+    if (!j.ok) {
+      if (String(j.error).startsWith('AUTH:')) { logoutLocal(); throw new Error(j.error.slice(5).trim()); }
+      throw new Error(j.error);
+    }
+    return j.data;
+  } finally { if (!opt.quiet) busy(false); }
+}
+function busy(on) { $('#busy').classList.toggle('hidden', !on); }
+let toastT;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; clearTimeout(toastT);
+  toastT = setTimeout(() => t.className = 'hidden', err ? 5000 : 2600);
+}
+async function run(fn) { try { return await fn(); } catch (e) { toast(e.message || String(e), true); } }
+
+/* ========= MODAL ========= */
+function modal(title, bodyHtml, buttons = []) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2><div class="mb">${bodyHtml}</div>
+      <div class="mf">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    document.body.appendChild(ov);
+    const close = v => { ov.remove(); resolve(v); };
+    ov.addEventListener('click', async e => {
+      if (e.target === ov) return close(null);
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const def = buttons[b.dataset.i];
+      if (def.onClick) { const r = await def.onClick(ov); if (r === false) return; close(r ?? true); } else close(def.value ?? null);
+    });
+    const first = ov.querySelector('input,select,textarea'); if (first) first.focus();
+  });
+}
+
+/* ========= ICONS ========= */
+const I = {
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V6l6-3v19M9 8h6l3 3v11M13 14h2"/></svg>',
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5Z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>',
+  wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5-5L10 2l4.7 4.3Z"/><path d="M3 21l6-6"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>',
+  menu: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>'
+};
+
+/* ========= ROUTER ========= */
+const ROUTES = {
+  home: { t: 'ปฏิทินการใช้รถ', icon: 'cal', render: pHome },
+  book: { t: 'จองรถ (แบบ 3)', icon: 'plus', render: pBook },
+  mine: { t: 'รายการของฉัน', icon: 'list', render: pMine },
+  approve: { t: 'อนุมัติ / จัดคิวรถ', icon: 'check', render: pApprove, show: () => can('head', 'director', 'dispatcher') },
+  daily: { t: 'บันทึกการใช้รถรายวัน', icon: 'pen', render: pDaily, grp: 'ยานพาหนะ' },
+  report: { t: 'รายงานการใช้รถประจำเดือน', icon: 'grid', render: pReport },
+  fuel: { t: 'น้ำมันเชื้อเพลิง', icon: 'fuel', render: pFuel },
+  vehicles: { t: 'ข้อมูลรถ', icon: 'car', render: pVehicles },
+  maint: { t: 'แผนซ่อมบำรุง', icon: 'wrench', render: pMaint },
+  users: { t: 'ผู้ใช้งาน', icon: 'users', render: pUsers, show: () => can(), grp: 'ผู้ดูแลระบบ' }
+};
+function route() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [name, ...rest] = h.split('/');
+  return { name: ROUTES[name] ? name : 'home', args: rest };
+}
+window.addEventListener('hashchange', render);
+
+async function render() {
+  if (!S.token || !S.user) return renderLogin();
+  if (!S.boot) { const ok = await run(async () => { S.boot = await api('bootstrap'); S.user = S.boot.user; }); if (!ok && !S.boot) return; }
+  if (S.user.must_change_pin === 'Y') return changePinDialog(true);
+  const r = route();
+  if (r.name === 'print') return;
+  renderShell(r.name);
+  const view = $('#view');
+  view.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  $('nav.side').classList.remove('open');
+  await run(() => ROUTES[r.name].render(view, r.args));
+}
+
+function renderShell(active) {
+  if (!$('#shell')) {
+    $('#app').innerHTML = `
+      <header class="topbar">
+        <button class="menubtn" aria-label="เมนู" id="mb">${I.menu}</button>
+        <img src="logo.png" alt="ตรากระทรวงสาธารณสุข">
+        <div class="brand"><b>ระบบจองรถยนต์ราชการ</b><span>สำนักงานสาธารณสุขอำเภอศรีราชา</span></div>
+        <div class="sp"></div>
+        <button class="me" id="meBtn"><span class="av">${esc((S.user.full_name || '?').replace(/^(นาย|นางสาว|นาง)/, '').trim().charAt(0))}</span>
+          <span class="nm">${esc(S.user.full_name)}<small>${esc(ROLE[S.user.role] || '')}</small></span></button>
+      </header>
+      <div class="shell" id="shell"><nav class="side" aria-label="เมนูหลัก"></nav><main><div class="wrap" id="view"></div></main></div>`;
+    $('#mb').onclick = () => $('nav.side').classList.toggle('open');
+    $('#meBtn').onclick = meMenu;
+  }
+  let lastGrp = '';
+  $('nav.side').innerHTML = Object.entries(ROUTES).filter(([, r]) => !r.show || r.show()).map(([k, r]) => {
+    let g = '';
+    if (r.grp && r.grp !== lastGrp) { g = `<div class="grp">${r.grp}</div>`; lastGrp = r.grp; }
+    let badge = '';
+    if (k === 'approve' && S.boot.pendingCount) badge = `<span class="badge">${S.boot.pendingCount}</span>`;
+    return g + `<a href="#/${k}" class="${k === active ? 'on' : ''}">${I[r.icon]}${r.t}${badge}</a>`;
+  }).join('');
+}
+
+async function refreshBoot() { S.boot = await api('bootstrap', {}, { quiet: true }); renderShell(route().name); }
+
+/* ========= LOGIN ========= */
+function renderLogin() {
+  $('#app').innerHTML = `<div class="login"><form class="box" id="lf">
+    <img src="logo.png" alt="ตรากระทรวงสาธารณสุข">
+    <div style="text-align:center"><h1 style="font-size:22px">ระบบจองรถยนต์ราชการ</h1><div class="muted">สำนักงานสาธารณสุขอำเภอศรีราชา</div></div>
+    <div><label class="f" for="lu">ชื่อผู้ใช้</label><input class="in" id="lu" autocomplete="username" required></div>
+    <div><label class="f" for="lp">รหัส PIN</label><input class="in" id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></div>
+    <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
+    <div class="muted" style="font-size:13px;text-align:center">ลืมรหัส PIN ติดต่อผู้ดูแลระบบ</div></form></div>`;
+  $('#lf').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      const d = await api('login', { username: $('#lu').value, pin: $('#lp').value });
+      S.token = d.token; S.user = d.user; localStorage.setItem('cb_token', d.token);
+      $('#app').innerHTML = ''; S.boot = null; render();
+    });
+  };
+}
+function logoutLocal() { S.token = ''; S.user = null; S.boot = null; localStorage.removeItem('cb_token'); $('#app').innerHTML = ''; }
+async function meMenu() {
+  await modal(S.user.full_name, `<div class="muted">${esc(S.user.position || '')} · ${esc(S.user.group_name || '')}<br>บทบาท: ${esc(ROLE[S.user.role])}</div>`, [
+    { label: 'เปลี่ยนรหัส PIN', onClick: () => { setTimeout(() => changePinDialog(false)); } },
+    { label: 'ออกจากระบบ', cls: 'danger', onClick: async () => { await api('logout', {}, { quiet: true }).catch(() => { }); logoutLocal(); render(); } },
+    { label: 'ปิด' }
+  ]);
+}
+async function changePinDialog(forced) {
+  if (forced) $('#app').innerHTML = '<div class="login"></div>';
+  await modal(forced ? 'ตั้งรหัส PIN ใหม่ก่อนใช้งาน' : 'เปลี่ยนรหัส PIN', `
+    <div class="grid">
+      <div><label class="f" for="op">รหัส PIN เดิม</label><input class="in" id="op" type="password" inputmode="numeric"></div>
+      <div><label class="f" for="np">รหัส PIN ใหม่ (ตัวเลข 4–8 หลัก)</label><input class="in" id="np" type="password" inputmode="numeric"></div>
+      <div><label class="f" for="np2">ยืนยันรหัส PIN ใหม่</label><input class="in" id="np2" type="password" inputmode="numeric"></div>
+    </div>`, [
+    ...(forced ? [] : [{ label: 'ยกเลิก' }]),
+    { label: 'บันทึก', cls: 'pri', onClick: async ov => {
+      if ($('#np', ov).value !== $('#np2', ov).value) { toast('รหัส PIN ใหม่ไม่ตรงกัน', true); return false; }
+      const r = await run(() => api('changePin', { oldPin: $('#op', ov).value, newPin: $('#np', ov).value }));
+      if (!r) return false;
+      toast('เปลี่ยนรหัส PIN แล้ว'); S.user.must_change_pin = 'N'; if (S.boot) S.boot.user.must_change_pin = 'N';
+      if (forced) { $('#app').innerHTML = ''; setTimeout(render); }
+    } }
+  ]);
+  if (forced && S.user && S.user.must_change_pin === 'Y') return changePinDialog(true);
+}
+
+/* ========= HOME ========= */
+async function pHome(view) {
+  const date = S.cache.homeDate || todayISO();
+  const [d, day] = await Promise.all([api('dashboard', {}, { quiet: true }), api('dayView', { date }, { quiet: true })]);
+  const H0 = 7, H1 = 19;
+  const pos = (s, e) => {
+    const toH = x => x.slice(0, 10) < date ? H0 : x.slice(0, 10) > date ? H1 : Number(x.slice(11, 13)) + Number(x.slice(14, 16)) / 60;
+    const a = Math.max(H0, toH(s)), b = Math.min(H1, toH(e));
+    return { l: (a - H0) / (H1 - H0) * 100, w: Math.max(2, (b - a) / (H1 - H0) * 100) };
+  };
+  const rows = day.vehicles.map(v => {
+    const items = day.items.filter(i => (i.vehicle_id || i.pref_vehicle_id) === v.vehicle_id);
+    const off = v.status !== 'พร้อมใช้';
+    return `<div class="r"><div class="lab"><b>${esc(v.plate)}</b><small>${esc(v.brand_model)}</small></div>
+      <div class="track ${off ? 'off' : ''}">${off ? esc(v.status) : items.map(i => {
+        const p = pos(i.start, i.end);
+        const cls = i.status === 'APPROVED' ? '' : i.status === 'COMPLETED' ? 'done' : 'pend';
+        const tag = i.vehicle_id ? '' : ' (ขอใช้)';
+        return `<div class="bar ${cls}" style="left:${p.l}%;width:${p.w}%" title="${esc(i.start.slice(11) + '–' + i.end.slice(11) + ' ' + i.purpose + ' · ' + i.requester_name)}" data-req="${esc(i.request_id)}">${esc(i.start.slice(11) + ' ' + i.purpose + tag)}</div>`;
+      }).join('')}</div></div>`;
+  }).join('');
+  const unassigned = day.items.filter(i => !i.vehicle_id && !i.pref_vehicle_id);
+  view.innerHTML = `
+    <div class="head"><div><h1>ปฏิทินการใช้รถ</h1><div class="sub">${thDLong(date)}</div></div>
+      <div class="row"><div class="seg"><button id="dPrev" aria-label="วันก่อน">‹</button><button id="dToday">วันนี้</button><button id="dNext" aria-label="วันถัดไป">›</button></div>
+      <input type="date" class="in" id="dPick" value="${date}" style="width:170px"><a class="btn pri" href="#/book">+ จองรถ</a></div></div>
+    <div class="grid g4 kpis">
+      <div class="card kpi"><div class="l">รถทั้งหมด</div><div class="n">${d.totalVehicles} <small>คัน</small></div></div>
+      <div class="card kpi"><div class="l">ว่างตอนนี้</div><div class="n" style="color:#1E7B38">${d.availableNow} <small>คัน</small></div></div>
+      <div class="card kpi"><div class="l">ใช้งานวันนี้</div><div class="n">${d.todayCount} <small>รายการ</small></div></div>
+      <a class="card kpi warn" href="#/approve"><div class="l" style="color:#6B5200">รอดำเนินการ (ของฉัน)</div><div class="n">${d.pendingCount} <small>รายการ</small></div></a>
+    </div>
+    ${d.maintAlerts.length ? `<div class="note r"><div><b>แจ้งเตือนซ่อมบำรุง</b><br>${d.maintAlerts.slice(0, 5).map(a => `${esc(a.plate)} · ${esc(a.name)} — ${a.level === 'due' ? 'ถึงกำหนดแล้ว' : 'ใกล้ถึงกำหนด'}${a.days_left !== null ? ' (' + (a.days_left <= 0 ? 'เลยมา ' + (-a.days_left) + ' วัน' : 'อีก ' + a.days_left + ' วัน') + ')' : ''}${a.km_left !== null ? ' (อีก ' + nf(a.km_left) + ' กม.)' : ''}`).join('<br>')}</div><a href="#/maint" style="margin-left:auto;color:inherit;font-weight:700;text-decoration:underline;white-space:nowrap">ดูแผน</a></div>` : ''}
+    <section class="card"><div class="ch"><h2>สถานะรถรายคัน</h2>
+      <div class="row muted" style="font-size:13px;gap:14px"><span><span class="pill" style="background:var(--g);padding:0 6px">&nbsp;</span> อนุมัติแล้ว</span><span><span class="pill" style="background:#F2A900;padding:0 6px">&nbsp;</span> รออนุมัติ</span><span><span class="pill" style="background:#7A8F82;padding:0 6px">&nbsp;</span> เสร็จสิ้น</span></div></div>
+      <div class="tw"><div class="tl"><div class="r"><div class="lab"></div><div class="hrs" style="flex:1">${[7, 9, 11, 13, 15, 17, 19].map(h => `<span>${pad(h)}:00</span>`).join('')}</div></div>${rows}</div></div>
+      ${unassigned.length ? `<div class="muted" style="margin-top:10px;font-size:14px">คำขอที่ยังไม่ระบุรถ ${unassigned.length} รายการ: ${unassigned.map(i => esc(i.start.slice(11) + ' ' + i.purpose)).join(', ')}</div>` : ''}
+    </section>
+    <section class="card flush"><div class="ch"><h2>รายการที่จะถึง</h2><a href="#/mine">รายการของฉัน</a></div>
+      ${reqTable(d.upcoming)}</section>`;
+  const go = dt => { S.cache.homeDate = dt; render(); };
+  $('#dPrev').onclick = () => go(addDays(date, -1));
+  $('#dNext').onclick = () => go(addDays(date, 1));
+  $('#dToday').onclick = () => go(todayISO());
+  $('#dPick').onchange = e => e.target.value && go(e.target.value);
+  $$('.bar[data-req]', view).forEach(b => b.onclick = () => showRequest(b.dataset.req));
+}
+
+function reqTable(list) {
+  if (!list.length) return '<div class="empty">ไม่มีรายการ</div>';
+  return `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>วันเวลา</th><th>ภารกิจ / สถานที่</th><th>ผู้ขอ</th><th>รถ</th><th>คนขับ</th><th>สถานะ</th></tr></thead><tbody>
+    ${list.map(r => `<tr data-req="${esc(r.request_id)}" style="cursor:pointer"><td class="nowrap">${thRange(r.start, r.end)}</td>
+      <td><b>${esc(r.purpose)}</b><div class="muted" style="font-size:13px">${esc((r.places || []).join(' · '))}</div></td>
+      <td>${esc(r.requester_name)}</td><td class="nowrap">${esc(r.plate || (r.pref_plate ? r.pref_plate + ' (ขอ)' : '–'))}</td>
+      <td>${esc(r.driver_name || '–')}</td><td>${statusPill(r.status, r.status_text)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+document.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-req]');
+  if (tr && !e.target.closest('button,a')) showRequest(tr.dataset.req);
+});
+
+/* ========= REQUEST DETAIL ========= */
+async function showRequest(id) {
+  const r = await run(() => api('getRequest', { request_id: id }));
+  if (!r) return;
+  const btns = [{ label: 'พิมพ์แบบ 3', onClick: () => { printForm(r); } }];
+  if (['PENDING_HEAD', 'PENDING_DIRECTOR', 'PENDING_DISPATCH', 'APPROVED'].includes(r.status) && (r.requester_id === S.user.user_id || can('dispatcher')))
+    btns.push({ label: 'ยกเลิกคำขอ', cls: 'danger', onClick: () => { setTimeout(() => cancelReq(r)); } });
+  if (r.status === 'APPROVED' && (r.requester_id === S.user.user_id || r.driver_id === S.user.user_id || can('dispatcher')))
+    btns.push({ label: 'บันทึกเลขไมล์ / ปิดงาน', cls: 'pri', onClick: () => { setTimeout(() => completeTrip(r)); } });
+  btns.push({ label: 'ปิด' });
+  await modal('คำขอ ' + r.request_id, `<div class="grid" style="gap:10px">
+    <div>${statusPill(r.status, r.status_text)}</div>
+    ${stepsHtml(r)}
+    <div><b style="font-size:17px">${esc(r.purpose)}</b></div>
+    <div class="kv"><div><span>วันเวลา:</span> ${thRange(r.start, r.end)}</div><div><span>ผู้ขอ:</span> ${esc(r.requester_name)}</div>
+      <div><span>สถานที่:</span> ${esc(r.places.join(' · '))}</div><div><span>จังหวัด:</span> ${esc(r.province)} · ${esc(r.passengers)} คน</div>
+      <div><span>รถ:</span> ${esc(r.plate || (r.pref_plate ? r.pref_plate + ' (ขอ)' : 'ยังไม่จัด'))}</div><div><span>คนขับ:</span> ${esc(r.driver_name || (r.need_driver === 'Y' ? 'ต้องการพนักงานขับรถ' : 'ขับเอง'))}</div>
+      ${r.mileage_in ? `<div><span>เลขไมล์:</span> ${nf(r.mileage_out)} → ${nf(r.mileage_in)} (${nf(r.mileage_in - r.mileage_out)} กม.)</div>` : ''}</div>
+    ${r.reject_reason ? `<div class="note r">ไม่อนุมัติโดย ${esc(r.reject_by)}: ${esc(r.reject_reason)}</div>` : ''}
+    ${r.attachment_url ? `<a href="${esc(r.attachment_url)}" target="_blank" rel="noopener">เปิดไฟล์แนบ</a>` : ''}</div>`, btns);
+}
+function stepsHtml(r) {
+  const s = (done, cur, txt) => `<span style="background:${done ? 'var(--ok-bg)' : cur ? 'var(--warn-bg)' : 'var(--gray-bg)'};color:${done ? 'var(--ok)' : cur ? 'var(--warn)' : 'var(--mut)'}">${txt}</span>`;
+  const order = ['PENDING_HEAD', 'PENDING_DIRECTOR', 'PENDING_DISPATCH', 'APPROVED'];
+  const i = r.status === 'COMPLETED' ? 4 : order.indexOf(r.status);
+  if (i < 0) return '';
+  return `<div class="steps">${s(i > 0, i === 0, 'หน.กลุ่มรับรอง' + (r.head_by ? ' · ' + esc(r.head_by) : ''))}<i>→</i>${s(i > 1, i === 1, 'สสอ. อนุมัติ')}<i>→</i>${s(i > 2, i === 2, 'จัดรถ + คนขับ')}</div>`;
+}
+async function cancelReq(r) {
+  await modal('ยกเลิกคำขอ ' + r.request_id, `<label class="f" for="cr">เหตุผล</label><input class="in" id="cr" value="ผู้ขอยกเลิก">`, [
+    { label: 'กลับ' },
+    { label: 'ยืนยันยกเลิก', cls: 'danger', onClick: async ov => { const ok = await run(() => api('cancelRequest', { request_id: r.request_id, reason: $('#cr', ov).value })); if (!ok) return false; toast('ยกเลิกแล้ว'); render(); } }
+  ]);
+}
+async function completeTrip(r) {
+  const v = vehicleById(r.vehicle_id);
+  await modal('บันทึกเลขไมล์ ' + (r.plate || ''), `<div class="grid g2">
+    <div><label class="f" for="mo">เลขไมล์ออก</label><input class="in" id="mo" inputmode="numeric" value="${v ? v.current_mileage : ''}"></div>
+    <div><label class="f" for="mi">เลขไมล์กลับ</label><input class="in" id="mi" inputmode="numeric"></div></div>
+    <div class="muted" style="font-size:13px;margin-top:8px">ระบบจะบันทึกลงรายงานการใช้รถประจำวันให้อัตโนมัติ</div>`, [
+    { label: 'ยกเลิก' },
+    { label: 'บันทึก', cls: 'pri', onClick: async ov => { const ok = await run(() => api('completeTrip', { request_id: r.request_id, mileage_out: $('#mo', ov).value.replace(/,/g, ''), mileage_in: $('#mi', ov).value.replace(/,/g, '') })); if (!ok) return false; toast('บันทึกแล้ว'); await refreshBoot(); render(); } }
+  ]);
+}
+
+/* ========= BOOK ========= */
+async function pBook(view) {
+  const u = S.user, b = S.boot;
+  const MT = ['ลงพื้นที่ รพ.สต.', 'ประชุม / อบรม', 'ออกหน่วยบริการ', 'สอบสวนโรค', 'ส่งเอกสาร', 'อื่น ๆ'];
+  const tmr = addDays(todayISO(), 1);
+  view.innerHTML = `
+    <div class="head"><div><span class="pill p-ok" style="border-radius:6px">แบบ 3</span><h1 style="margin-top:6px">ใบขออนุญาตใช้รถส่วนกลาง</h1><div class="sub">เรียน สาธารณสุขอำเภอศรีราชา (ผู้มีอำนาจสั่งใช้รถ)</div></div></div>
+    <div class="row" style="align-items:flex-start;gap:24px">
+    <form id="bf" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+      <section class="card"><div class="ch"><h2>1 · ผู้ขออนุญาต</h2></div><div class="grid g2">
+        <div><label class="f">ข้าพเจ้า</label><input class="in" value="${esc(u.full_name)}" disabled></div>
+        <div><label class="f" for="bpos">ตำแหน่ง</label><input class="in" id="bpos" value="${esc(u.position || '')}"></div>
+        <div><label class="f" for="bgrp">ศูนย์ / กลุ่ม / ฝ่าย</label><input class="in" id="bgrp" list="grpList" value="${esc(u.group_name || '')}"><datalist id="grpList">${b.groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+        <div><label class="f" for="bhead">หัวหน้ากลุ่มหรือผู้แทน (ผู้รับรอง)</label><select class="in" id="bhead"><option value="">— ไม่มี / ข้ามขั้นนี้ —</option>${b.heads.filter(h => h.user_id !== u.user_id).map(h => `<option value="${h.user_id}" ${h.group_name && h.group_name === u.group_name ? 'selected' : ''}>${esc(h.full_name)}${h.group_name ? ' · ' + esc(h.group_name) : ''}</option>`).join('')}</select></div>
+      </div></section>
+      <section class="card"><div class="ch"><h2>2 · ไปราชการ</h2></div><div class="grid">
+        <div><label class="f">ประเภทภารกิจ</label><div class="chips" id="mt">${MT.map((m, i) => `<button type="button" class="chip ${i === 0 ? 'on' : ''}">${m}</button>`).join('')}</div></div>
+        <div><label class="f">ขออนุญาตใช้รถยนต์ไปราชการที่ (สูงสุด 4 แห่ง)</label><div class="grid" style="gap:8px" id="places">
+          ${[1, 2, 3, 4].map(i => `<div class="row" style="flex-wrap:nowrap"><b style="width:22px;color:var(--g)">${i}.</b><input class="in pl" aria-label="สถานที่ ${i}" ${i === 1 ? 'required' : ''}></div>`).join('')}</div></div>
+        <div><label class="f" for="bpur">เพื่อติดต่อราชการในเรื่อง</label><textarea class="in" id="bpur" rows="2" required></textarea></div>
+        <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div><label class="f" for="bprov">ในท้องที่จังหวัด</label><input class="in" id="bprov" value="ชลบุรี"></div>
+          <div><label class="f" for="bpas">มีคนนั่ง (คน)</label><input class="in" id="bpas" type="number" min="1" value="1"></div></div>
+        <div class="grid g4">
+          <div><label class="f" for="d1">ไปวันที่</label><input class="in" id="d1" type="date" value="${tmr}" required></div>
+          <div><label class="f" for="t1">เวลา (น.)</label><input class="in" id="t1" type="time" value="08:30" required></div>
+          <div><label class="f" for="d2">กลับวันที่</label><input class="in" id="d2" type="date" value="${tmr}" required></div>
+          <div><label class="f" for="t2">เวลา (น.)</label><input class="in" id="t2" type="time" value="16:30" required></div></div>
+      </div></section>
+      <section class="card"><div class="ch"><h2>3 · รถที่ต้องการ (ถ้ามี)</h2></div>
+        <div class="muted" style="margin-bottom:12px">ผู้จัดคิวรถเป็นผู้ระบุทะเบียนรถและพนักงานขับรถตัวจริง</div>
+        <div class="vpick" id="vp"></div>
+        <div class="row" style="margin-top:14px;gap:24px"><label class="row" style="gap:8px"><input type="radio" name="nd" value="Y" checked style="width:20px;height:20px;accent-color:var(--g)">ต้องการพนักงานขับรถ</label>
+          <label class="row" style="gap:8px"><input type="radio" name="nd" value="N" style="width:20px;height:20px;accent-color:var(--g)">ขับเอง</label></div>
+        <div style="margin-top:14px"><label class="f" for="bfile">แนบหนังสือเชิญ / บันทึกข้อความ (PDF, JPG, PNG ไม่เกิน 5 MB · ไม่บังคับ)</label><input class="in" id="bfile" type="file" accept=".pdf,image/jpeg,image/png"></div>
+      </section>
+      <div class="row" style="justify-content:flex-end"><a class="btn" href="#/home">ยกเลิก</a><button class="btn pri" type="submit">ส่งคำขออนุญาต</button></div>
+    </form>
+    <aside style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
+      <div class="card"><h2 style="margin-bottom:12px">ขั้นตอนการอนุมัติ</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;line-height:1.45">
+        <li><b>ผู้ขออนุญาต</b> กรอกแบบ 3</li><li><b>หัวหน้ากลุ่มหรือผู้แทน</b> รับรอง</li>
+        <li><b>สาธารณสุขอำเภอ</b><br><span class="muted">${esc(b.settings.DIRECTOR_NAME || '')}</span></li>
+        <li><b>หน.ยานพาหนะ / ผู้จัดคิวรถ</b><br><span class="muted">${esc(b.settings.DISPATCHER_NAME || '')} · ระบุรถและคนขับ</span></li></ol></div>
+      <div class="note g" id="avNote">เลือกวันเวลาเพื่อดูรถว่าง</div>
+    </aside></div>`;
+  let pref = '';
+  $$('#mt .chip').forEach(c => c.onclick = () => { $$('#mt .chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); });
+  const loadAv = async () => {
+    const s = $('#d1').value + ' ' + $('#t1').value, e = $('#d2').value + ' ' + $('#t2').value;
+    if (!$('#d1').value || !$('#d2').value || e <= s) { $('#avNote').textContent = 'เวลากลับต้องหลังเวลาไป'; $('#avNote').className = 'note y'; return; }
+    const av = await run(() => api('availability', { start: s, end: e }, { quiet: true }));
+    if (!av) return;
+    $('#vp').innerHTML = av.map(a => `<button type="button" data-v="${a.vehicle_id}" class="${pref === a.vehicle_id ? 'on' : ''}" ${a.available ? '' : 'disabled'}>
+      <span><b>${esc(a.plate)}</b><small>${esc(a.brand_model)}${a.pendingPref ? ' · มีคำขอรอ ' + a.pendingPref : ''}</small></span>
+      <span class="pill ${a.available ? 'p-ok' : 'p-bad'}">${a.available ? 'ว่าง' : esc(a.reason || 'ไม่ว่าง')}</span></button>`).join('');
+    $$('#vp button').forEach(x => x.onclick = () => { pref = pref === x.dataset.v ? '' : x.dataset.v; $$('#vp button').forEach(y => y.classList.toggle('on', y.dataset.v === pref)); });
+    const n = av.filter(a => a.available).length;
+    $('#avNote').className = n ? 'note g' : 'note r';
+    $('#avNote').textContent = n ? `ช่วงเวลานี้มีรถว่าง ${n} คัน` : 'ช่วงเวลานี้ไม่มีรถว่าง — ยังส่งคำขอได้ ผู้จัดคิวรถจะติดต่อกลับ';
+  };
+  ['d1', 't1', 'd2', 't2'].forEach(id => $('#' + id).addEventListener('change', () => {
+    if (id === 'd1' && $('#d2').value < $('#d1').value) $('#d2').value = $('#d1').value;
+    loadAv();
+  }));
+  loadAv();
+  $('#bf').onsubmit = async e => {
+    e.preventDefault();
+    const fileEl = $('#bfile');
+    let file = null;
+    if (fileEl.files[0]) {
+      const f = fileEl.files[0];
+      if (f.size > 5 * 1024 * 1024) return toast('ไฟล์ต้องไม่เกิน 5 MB', true);
+      file = { name: f.name, mimeType: f.type, data: await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }) };
+    }
+    const payload = {
+      position: $('#bpos').value, group_name: $('#bgrp').value, head_id: $('#bhead').value,
+      mission_type: $('#mt .chip.on')?.textContent || '', places: $$('.pl').map(x => x.value), purpose: $('#bpur').value,
+      province: $('#bprov').value, passengers: $('#bpas').value,
+      start: $('#d1').value + ' ' + $('#t1').value, end: $('#d2').value + ' ' + $('#t2').value,
+      pref_vehicle_id: pref, need_driver: $('input[name=nd]:checked').value, file
+    };
+    const r = await run(() => api('createRequest', payload));
+    if (!r) return;
+    toast('ส่งคำขอ ' + r.request_id + ' แล้ว — ' + r.status_text);
+    location.hash = '#/mine';
+  };
+}
+
+/* ========= MINE ========= */
+async function pMine(view) {
+  const list = await api('listRequests', { scope: 'mine' }, { quiet: true });
+  const up = list.filter(r => ['PENDING_HEAD', 'PENDING_DIRECTOR', 'PENDING_DISPATCH', 'APPROVED'].includes(r.status));
+  const past = list.filter(r => !up.includes(r));
+  view.innerHTML = `<div class="head"><div><h1>รายการของฉัน</h1><div class="sub">คำขอที่ฉันส่ง และงานที่ฉันเป็นคนขับ</div></div><a class="btn pri" href="#/book">+ จองรถใหม่</a></div>
+    <section class="card flush"><div class="ch"><h2>กำลังดำเนินการ (${up.length})</h2></div>${reqTable(up)}</section>
+    <section class="card flush"><div class="ch"><h2>ประวัติ</h2></div>${reqTable(past.slice(0, 50))}</section>`;
+}
+
+/* ========= APPROVE ========= */
+async function pApprove(view) {
+  const tab = S.cache.apTab || 'pending';
+  const month = S.cache.apMonth || todayISO().slice(0, 7);
+  const list = tab === 'pending' ? await api('listRequests', { scope: 'pending' }, { quiet: true })
+    : await api('listRequests', { scope: 'all', from: month + '-01', to: month + '-31' }, { quiet: true });
+  const drivers = S.boot.drivers;
+  view.innerHTML = `<div class="head"><div><h1>${tab === 'pending' ? 'รอดำเนินการ' : 'คำขอทั้งหมด'}</h1><div class="sub">${esc(ROLE[S.user.role])} · ${tab === 'pending' ? list.length + ' รายการ' : thMonth(month)}</div></div>
+    <div class="row"><div class="seg"><button data-tab="pending" class="${tab === 'pending' ? 'on' : ''}">รอดำเนินการ</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">ทั้งหมด</button></div>
+    ${tab === 'all' ? `<input class="in" type="month" id="apm" value="${month}" style="width:170px">` : ''}</div></div>
+    <div id="apl" style="display:flex;flex-direction:column;gap:16px"></div>`;
+  $$('[data-tab]').forEach(b => b.onclick = () => { S.cache.apTab = b.dataset.tab; render(); });
+  if ($('#apm')) $('#apm').onchange = e => { S.cache.apMonth = e.target.value; render(); };
+  const box = $('#apl');
+  if (tab === 'all') { box.innerHTML = `<section class="card flush">${reqTable(list)}</section>`; return; }
+  if (!list.length) { box.innerHTML = '<div class="card empty">ไม่มีคำขอที่รอคุณดำเนินการ</div>'; return; }
+  box.innerHTML = list.map(r => `<article class="card rq" data-id="${esc(r.request_id)}">
+    <div class="info"><div class="row">${statusPill(r.status, r.status_text)}<span class="muted" style="font-size:13px">${esc(r.request_id)} · ส่งเมื่อ ${thD(r.created_at)} ${esc(r.created_at.slice(11))}</span></div>
+      ${stepsHtml(r)}
+      <h2 style="font-size:19px">${esc(r.mission_type ? r.mission_type + ' — ' : '')}${esc(r.purpose)}</h2>
+      <div class="kv"><div><span>วันเวลา:</span> ${thRange(r.start, r.end)}</div><div><span>ผู้ขอ:</span> ${esc(r.requester_name)} (${esc(r.group_name)})</div>
+        <div><span>สถานที่:</span> ${esc(r.places.join(' · '))}</div><div><span>ผู้เดินทาง:</span> ${esc(r.passengers)} คน · ${esc(r.province)}</div>
+        <div><span>รถที่ขอ:</span> ${esc(r.pref_plate || 'ให้ผู้จัดคิวจัด')}</div><div><span>คนขับ:</span> ${r.need_driver === 'Y' ? 'ต้องการพนักงานขับรถ' : 'ขับเอง'}</div></div>
+      ${r.attachment_url ? `<a href="${esc(r.attachment_url)}" target="_blank" rel="noopener">เปิดไฟล์แนบ</a>` : ''}</div>
+    <div class="act">${r.status === 'PENDING_DISPATCH' && can('dispatcher') ? `
+      <div><label class="f">จัดรถ</label><select class="in sv"><option value="">— กำลังตรวจรถว่าง —</option></select></div>
+      <div><label class="f">พนักงานขับรถ</label><select class="in sd"><option value="">— เลือก —</option><option value="SELF" ${r.need_driver === 'N' ? 'selected' : ''}>ขับเอง (${esc(r.requester_name)})</option>${drivers.map(d => `<option value="${d.user_id}">${esc(d.full_name)}</option>`).join('')}</select></div>
+      <div class="row" style="flex-wrap:nowrap"><button class="btn pri do-disp" style="flex:1">ยืนยันจัดรถ</button><button class="btn danger do-rej" style="flex:1">ไม่อนุมัติ</button></div>`
+    : `<div class="muted" style="font-size:14px">${r.status === 'PENDING_HEAD' ? 'ลงนามรับรองในฐานะหัวหน้ากลุ่ม' : 'ลงนามอนุมัติในฐานะผู้มีอำนาจสั่งใช้รถ'}</div>
+      <div class="row" style="flex-wrap:nowrap"><button class="btn pri do-app" style="flex:1">${r.status === 'PENDING_HEAD' ? 'รับรอง' : 'อนุมัติ'}</button><button class="btn danger do-rej" style="flex:1">ไม่อนุมัติ</button></div>`}</div>
+  </article>`).join('');
+  for (const card of $$('.rq', box)) {
+    const r = list.find(x => x.request_id === card.dataset.id);
+    const after = async () => { await refreshBoot(); render(); };
+    const app = $('.do-app', card);
+    if (app) app.onclick = async () => { if (await run(() => api('approve', { request_id: r.request_id }))) { toast('บันทึกแล้ว'); after(); } };
+    $('.do-rej', card).onclick = () => modal('ไม่อนุมัติ ' + r.request_id, `<label class="f" for="rr">เหตุผล</label><input class="in" id="rr">`, [
+      { label: 'กลับ' }, { label: 'ไม่อนุมัติ', cls: 'danger', onClick: async ov => { const ok = await run(() => api('reject', { request_id: r.request_id, reason: $('#rr', ov).value })); if (!ok) return false; toast('บันทึกแล้ว'); after(); } }]);
+    const disp = $('.do-disp', card);
+    if (disp) {
+      run(async () => {
+        const av = await api('availability', { start: r.start, end: r.end }, { quiet: true });
+        $('.sv', card).innerHTML = '<option value="">— เลือกรถ —</option>' + av.map(a => `<option value="${a.vehicle_id}" ${a.available ? '' : 'disabled'} ${a.vehicle_id === r.pref_vehicle_id && a.available ? 'selected' : ''}>${esc(a.plate)} ${esc(a.brand_model)} — ${a.available ? 'ว่าง' : esc(a.reason)}</option>`).join('');
+      });
+      disp.onclick = async () => { if (await run(() => api('dispatch', { request_id: r.request_id, vehicle_id: $('.sv', card).value, driver_id: $('.sd', card).value }))) { toast('จัดรถแล้ว'); after(); } };
+    }
+  }
+}
+
+/* ========= DAILY LOG ========= */
+async function pDaily(view) {
+  const month = S.cache.dMonth || todayISO().slice(0, 7);
+  const data = await api('monthlyUsage', { month }, { quiet: true });
+  const vs = S.boot.vehicles;
+  const lastV = S.cache.dV || vs[0]?.vehicle_id;
+  view.innerHTML = `<div class="head"><div><h1>บันทึกการใช้รถรายวัน</h1><div class="sub">บันทึกเลขไมล์และผู้ใช้รถ ถ้าเติมน้ำมันวันนั้นให้กรอกลิตรและยอดเงินด้วย</div></div><a class="btn" href="#/report">ดูรายงานประจำเดือน</a></div>
+    <section class="card"><form id="df" class="grid" style="gap:14px">
+      <div class="grid g4">
+        <div><label class="f" for="dv">รถ</label><select class="in" id="dv">${vs.map(v => `<option value="${v.vehicle_id}" ${v.vehicle_id === lastV ? 'selected' : ''}>${esc(v.plate)} ${esc(v.brand_model)}</option>`).join('')}</select></div>
+        <div><label class="f" for="dd">วันที่</label><input class="in" id="dd" type="date" value="${todayISO()}" max="${todayISO()}" required></div>
+        <div><label class="f" for="dm">เลขไมล์ (กม.)</label><input class="in" id="dm" inputmode="numeric" required><div class="muted" id="dmh" style="font-size:12px;margin-top:4px"></div></div>
+        <div><label class="f" for="du">ผู้ใช้รถ</label><input class="in" id="du" value="${esc(S.user.full_name)}" required></div>
+      </div>
+      <div class="grid g4" style="align-items:end">
+        <div><label class="f" for="dl">เติมน้ำมัน (ลิตร)</label><input class="in" id="dl" inputmode="decimal" placeholder="ถ้าไม่ได้เติม เว้นว่าง"></div>
+        <div><label class="f" for="da">ยอดเงิน (บาท)</label><input class="in" id="da" inputmode="decimal"></div>
+        <div><label class="f">ราคา/ลิตร</label><div class="in" id="dppl" style="background:var(--bg);font-weight:700;display:flex;align-items:center">–</div></div>
+        <div><button class="btn pri" type="submit" style="width:100%">บันทึก</button></div>
+      </div>
+      <div><label class="f" for="dn">หมายเหตุ</label><input class="in" id="dn"></div>
+    </form></section>
+    <section class="card flush"><div class="ch"><h2>รายการที่บันทึก · ${thMonth(month)}</h2>
+      <div class="seg"><button id="mp">‹</button><button id="mn">›</button></div></div>
+      ${data.logs.length ? `<div class="tw"><table class="t" style="min-width:760px"><thead><tr><th>วันที่</th><th>รถ</th><th class="num">เลขไมล์</th><th>ผู้ใช้รถ</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th></th></tr></thead><tbody>
+      ${data.logs.map(l => `<tr><td class="nowrap">${thD(l.date)}</td><td class="nowrap">${esc(vehicleById(l.vehicle_id)?.plate || l.vehicle_id)}</td><td class="num">${nf(l.mileage)}</td><td>${esc(l.user_name)}</td><td>${esc(l.note)}</td><td class="muted">${esc(l.recorded_by)}</td>
+        <td>${l.recorded_by === S.user.full_name || can('dispatcher') ? `<button class="btn sm danger" data-del="${esc(l.log_id)}">ลบ</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">ยังไม่มีรายการในเดือนนี้</div>'}
+    </section>`;
+  const hint = () => {
+    const v = vs.find(x => x.vehicle_id === $('#dv').value);
+    $('#dmh').textContent = v ? 'ล่าสุดในระบบ ' + nf(v.current_mileage) + ' กม.' : '';
+  };
+  const ppl = () => { const l = parseFloat($('#dl').value), a = parseFloat($('#da').value); $('#dppl').textContent = l > 0 && a > 0 ? (a / l).toFixed(2) : '–'; };
+  $('#dv').onchange = () => { S.cache.dV = $('#dv').value; hint(); };
+  $('#dl').oninput = ppl; $('#da').oninput = ppl; hint();
+  $('#mp').onclick = () => { S.cache.dMonth = addMonth(month, -1); render(); };
+  $('#mn').onclick = () => { S.cache.dMonth = addMonth(month, 1); render(); };
+  const submit = async force => api('addDaily', {
+    vehicle_id: $('#dv').value, date: $('#dd').value, mileage: $('#dm').value.replace(/,/g, ''), user_name: $('#du').value,
+    liters: $('#dl').value, amount: $('#da').value, note: $('#dn').value, force
+  });
+  $('#df').onsubmit = async e => {
+    e.preventDefault();
+    try { await submit(false); }
+    catch (err) {
+      if (/เลขไมล์น้อยกว่า/.test(err.message)) {
+        const go = await modal('ยืนยันเลขไมล์', `<div class="note y">${esc(err.message)}</div><div style="margin-top:10px">ถ้าตรวจแล้วถูกต้อง กดบันทึกต่อได้</div>`, [{ label: 'กลับไปแก้' }, { label: 'บันทึกต่อ', cls: 'pri', value: 'go' }]);
+        if (go !== 'go' || !await run(() => submit(true))) return;
+      } else return toast(err.message, true);
+    }
+    toast('บันทึกแล้ว'); await refreshBoot(); render();
+  };
+  $$('[data-del]', view).forEach(b => b.onclick = async () => {
+    const ok = await modal('ลบรายการ', 'ต้องการลบรายการนี้หรือไม่', [{ label: 'ยกเลิก' }, { label: 'ลบ', cls: 'danger', value: 'y' }]);
+    if (ok === 'y' && await run(() => api('deleteDaily', { log_id: b.dataset.del }))) { toast('ลบแล้ว'); render(); }
+  });
+}
+
+/* ========= MONTHLY REPORT (grid like Excel) ========= */
+async function pReport(view) {
+  const month = S.cache.rMonth || todayISO().slice(0, 7);
+  const d = await api('monthlyUsage', { month }, { quiet: true });
+  const days = [...Array(d.days_in_month)].map((_, i) => i + 1);
+  const [yy, mm] = month.split('-').map(Number);
+  const isWk = dd => [0, 6].includes(new Date(yy, mm - 1, dd).getDay());
+  const cell = (dd, html) => `<td class="d ${isWk(dd) ? 'wk' : ''}">${html}</td>`;
+  const body = d.rows.map((r, i) => {
+    const lf = r.last_fill;
+    return `
+    <tr class="km sep"><td rowspan="4" class="veh">${i + 1}. ${esc(r.plate)}<div style="font-weight:400;color:var(--mut)">${esc(r.brand_model)}</div></td>
+      <td class="lb">เลขไมล์ที่ใช้</td><td class="lf">${lf ? nf(lf.mileage) : ''}</td>${days.map(dd => cell(dd, r.days[dd]?.mileage != null ? nf(r.days[dd].mileage) : '')).join('')}<td class="tot">${nf(r.distance)}</td></tr>
+    <tr><td class="lb">จำนวนลิตรที่เติม</td><td class="lf">${lf ? nf(lf.liters, 2) : ''}</td>${days.map(dd => cell(dd, r.days[dd]?.liters ? nf(r.days[dd].liters, 2) : '')).join('')}<td class="tot">${r.liters ? nf(r.liters, 2) : ''}</td></tr>
+    <tr><td class="lb">จำนวนเงินที่เติม</td><td class="lf">${lf ? nf(lf.amount, 2) : ''}</td>${days.map(dd => cell(dd, r.days[dd]?.amount ? nf(r.days[dd].amount, 2) : '')).join('')}<td class="tot">${r.amount ? nf(r.amount, 2) : ''}</td></tr>
+    <tr class="us"><td class="lb">ชื่อผู้ใช้ / ว.ด.ป. ที่เติม</td><td class="lf">${lf ? thD(lf.date) : ''}</td>${days.map(dd => cell(dd, esc((r.days[dd]?.users || []).join(', ')))).join('')}<td class="tot">${r.days_used} วัน</td></tr>`;
+  }).join('');
+  view.innerHTML = `<div class="head"><div><h1>รายงานการใช้รถประจำเดือน</h1><div class="sub">${thMonth(month)} · รวมจากบันทึกรายวัน การเติมน้ำมัน และงานที่ปิดในระบบจอง</div></div>
+    <div class="row"><div class="seg"><button id="rp">‹</button><button id="rn">›</button></div><input class="in" type="month" id="rm" value="${month}" style="width:170px">
+    <button class="btn" id="rx">ดาวน์โหลด Excel</button><button class="btn" id="rpr">พิมพ์</button></div></div>
+    <div class="grid g3 kpis">
+      <div class="card kpi"><div class="l">ระยะทางรวม</div><div class="n">${nf(d.total.distance)} <small>กม.</small></div></div>
+      <div class="card kpi"><div class="l">น้ำมันรวม</div><div class="n">${nf(d.total.liters, 2)} <small>ลิตร</small></div></div>
+      <div class="card kpi"><div class="l">ค่าน้ำมันรวม</div><div class="n">${nf(d.total.amount, 2)} <small>บาท</small></div></div></div>
+    <section class="card" style="padding:12px"><div class="tw" id="rgrid"><table class="mg">
+      <thead><tr><th rowspan="2">ทะเบียนรถ</th><th rowspan="2">รายการ</th><th rowspan="2">เติมน้ำมัน<br>ครั้งล่าสุด</th><th colspan="${days.length}">วันที่ใช้รถ</th><th rowspan="2">รวม</th></tr>
+      <tr>${days.map(dd => `<th>${dd}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+      <tfoot><tr class="sep"><td colspan="3" class="veh">รวมทั้งหมด</td><td colspan="${days.length}" style="text-align:left">ระยะทาง ${nf(d.total.distance)} กม. · น้ำมัน ${nf(d.total.liters, 2)} ลิตร · ${nf(d.total.amount, 2)} บาท</td><td class="tot"></td></tr></tfoot>
+    </table></div></section>`;
+  const go = m => { S.cache.rMonth = m; render(); };
+  $('#rp').onclick = () => go(addMonth(month, -1));
+  $('#rn').onclick = () => go(addMonth(month, 1));
+  $('#rm').onchange = e => e.target.value && go(e.target.value);
+  $('#rx').onclick = () => {
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
+      <h3>รายงานการใช้รถประจำเดือน ${thMonth(month)} — สำนักงานสาธารณสุขอำเภอศรีราชา</h3>${$('#rgrid').innerHTML.replace(/<div[^>]*>/g, ' ').replace(/<\/div>/g, '')}</body></html>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/vnd.ms-excel' }));
+    a.download = 'รายงานการใช้รถ_' + month + '.xls'; a.click();
+  };
+  $('#rpr').onclick = () => {
+    $('#printArea').innerHTML = `<div style="padding:10mm;font-family:Sarabun"><h2 style="margin:0 0 6px">รายงานการใช้รถประจำเดือน ${thMonth(month)}</h2><div style="margin-bottom:8px">สำนักงานสาธารณสุขอำเภอศรีราชา</div><style>@page{size:A4 landscape;margin:0}.mg{min-width:0!important;font-size:8px}.mg th,.mg td{padding:2px!important}</style>${$('#rgrid').innerHTML}</div>`;
+    window.print();
+  };
+}
+
+/* ========= FUEL ========= */
+async function pFuel(view) {
+  const month = S.cache.fMonth || todayISO().slice(0, 7);
+  const d = await api('fuelSummary', { month }, { quiet: true });
+  const vs = S.boot.vehicles;
+  view.innerHTML = `<div class="head"><div><h1>น้ำมันเชื้อเพลิง</h1><div class="sub">กรอกเลขไมล์ ลิตร และยอดเงิน ระบบคำนวณระยะทาง อัตราสิ้นเปลือง และต้นทุนต่อ กม. ให้เอง</div></div>
+    <div class="row"><div class="seg"><button id="fp">‹</button><button id="fn">›</button></div><input class="in" type="month" id="fm" value="${month}" style="width:170px"></div></div>
+    <section class="card"><div class="ch"><h2>บันทึกการเติมน้ำมัน</h2></div><form id="ff" class="grid g6" style="align-items:end">
+      <div><label class="f" for="fv">รถ</label><select class="in" id="fv">${vs.map(v => `<option value="${v.vehicle_id}">${esc(v.plate)}</option>`).join('')}</select></div>
+      <div><label class="f" for="fd">วันที่เติม</label><input class="in" type="date" id="fd" value="${todayISO()}" required></div>
+      <div><label class="f" for="fmi">เลขไมล์ขณะเติม</label><input class="in" id="fmi" inputmode="numeric" required></div>
+      <div><label class="f" for="fl">ลิตร</label><input class="in" id="fl" inputmode="decimal" required></div>
+      <div><label class="f" for="fa">ยอดเงิน (บาท)</label><input class="in" id="fa" inputmode="decimal" required></div>
+      <div><button class="btn pri" style="width:100%" type="submit">บันทึก</button></div></form></section>
+    <section class="card flush"><div class="ch"><h2>สรุปการใช้น้ำมัน · ${thMonth(month)}</h2></div><div class="tw"><table class="t" style="min-width:1080px">
+      <thead><tr><th>รถ</th><th class="num">ไมล์เริ่ม</th><th class="num">ไมล์สิ้นสุด</th><th class="num">ระยะทาง (กม.)</th><th class="num">ลิตร</th><th class="num">บาท/ลิตร</th><th class="num">กม./ลิตร</th><th class="num">ค่าน้ำมัน</th><th class="num">บาท/กม.</th><th>ตรวจสอบ</th></tr></thead>
+      <tbody>${d.rows.map(r => `<tr><td><b>${esc(r.plate)}</b><div class="muted" style="font-size:12px">${esc(r.brand_model)}</div></td>
+        ${r.fills ? `<td class="num">${nf(r.start_mileage)}</td><td class="num">${nf(r.end_mileage)}</td><td class="num">${nf(r.distance)}</td><td class="num">${nf(r.liters, 2)}</td><td class="num">${nf(r.avg_price, 2)}</td><td class="num">${nf(r.kmpl, 2)}</td><td class="num">${nf(r.amount, 2)}</td><td class="num">${nf(r.cost_per_km, 2)}</td>
+        <td>${r.warnings.length ? r.warnings.map(w => `<span class="pill p-warn" style="white-space:normal">${esc(w)}</span>`).join(' ') : '<span style="color:var(--ok);font-weight:600">ปกติ</span>'}</td>`
+        : `<td colspan="9" class="muted">ไม่มีการเติมน้ำมันในเดือนนี้</td>`}</tr>`).join('')}</tbody>
+      <tfoot><tr><td>รวม</td><td></td><td></td><td class="num">${nf(d.total.distance)}</td><td class="num">${nf(d.total.liters, 2)}</td><td></td><td class="num">${nf(d.total.kmpl, 2)}</td><td class="num">${nf(d.total.amount, 2)}</td><td></td><td></td></tr></tfoot></table></div></section>
+    <section class="card flush"><div class="ch"><h2>รายการเติมน้ำมัน</h2></div>${d.logs.length ? `<div class="tw"><table class="t" style="min-width:720px"><thead><tr><th>วันที่</th><th>รถ</th><th class="num">เลขไมล์</th><th class="num">ลิตร</th><th class="num">ยอดเงิน</th><th class="num">บาท/ลิตร</th><th>ผู้บันทึก</th><th></th></tr></thead><tbody>
+      ${d.logs.map(l => `<tr><td>${thD(l.date)}</td><td>${esc(vehicleById(l.vehicle_id)?.plate || '')}</td><td class="num">${nf(l.mileage)}</td><td class="num">${nf(l.liters, 2)}</td><td class="num">${nf(l.amount, 2)}</td><td class="num">${nf(l.price_per_liter, 2)}</td><td class="muted">${esc(l.recorded_by)}</td><td>${can('dispatcher') ? `<button class="btn sm danger" data-del="${esc(l.log_id)}">ลบ</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">ยังไม่มีรายการ</div>'}</section>`;
+  const go = m => { S.cache.fMonth = m; render(); };
+  $('#fp').onclick = () => go(addMonth(month, -1));
+  $('#fn').onclick = () => go(addMonth(month, 1));
+  $('#fm').onchange = e => e.target.value && go(e.target.value);
+  const send = force => api('addFuel', { vehicle_id: $('#fv').value, date: $('#fd').value, mileage: $('#fmi').value.replace(/,/g, ''), liters: $('#fl').value, amount: $('#fa').value, force });
+  $('#ff').onsubmit = async e => {
+    e.preventDefault();
+    try { await send(false); }
+    catch (err) {
+      if (/เลขไมล์น้อยกว่า/.test(err.message)) {
+        const go2 = await modal('ยืนยันเลขไมล์', `<div class="note y">${esc(err.message)}</div>`, [{ label: 'กลับไปแก้' }, { label: 'บันทึกต่อ', cls: 'pri', value: 'go' }]);
+        if (go2 !== 'go' || !await run(() => send(true))) return;
+      } else return toast(err.message, true);
+    }
+    toast('บันทึกแล้ว'); await refreshBoot(); render();
+  };
+  $$('[data-del]', view).forEach(b => b.onclick = async () => {
+    const ok = await modal('ลบรายการ', 'ต้องการลบรายการเติมน้ำมันนี้หรือไม่', [{ label: 'ยกเลิก' }, { label: 'ลบ', cls: 'danger', value: 'y' }]);
+    if (ok === 'y' && await run(() => api('deleteFuel', { log_id: b.dataset.del }))) { toast('ลบแล้ว'); render(); }
+  });
+}
+
+/* ========= VEHICLES ========= */
+async function pVehicles(view) {
+  await refreshBoot();
+  const d = await api('dashboard', {}, { quiet: true });
+  const vs = S.boot.vehicles;
+  const alertsFor = id => d.maintAlerts.filter(a => a.vehicle_id === id);
+  view.innerHTML = `<div class="head"><div><h1>ข้อมูลรถและผู้ดูแล</h1><div class="sub">${vs.filter(v => v.type !== 'จักรยานยนต์').length} รถยนต์ · ${vs.filter(v => v.type === 'จักรยานยนต์').length} จักรยานยนต์</div></div>
+    ${can('dispatcher') ? '<button class="btn pri" id="addV">+ เพิ่มรถ</button>' : ''}</div>
+    <div class="grid g3">${vs.map(v => {
+      const al = alertsFor(v.vehicle_id);
+      const st = v.status !== 'พร้อมใช้' ? `<span class="pill p-gray">${esc(v.status)}</span>` : al.some(a => a.level === 'due') ? '<span class="pill p-bad">ถึงกำหนดซ่อมบำรุง</span>' : al.length ? '<span class="pill p-warn">ใกล้ถึงรอบ</span>' : '<span class="pill p-ok">พร้อมใช้</span>';
+      return `<article class="card" style="display:flex;flex-direction:column;gap:12px;${al.some(a => a.level === 'due') ? 'border:2px solid #F4B9B2' : ''}">
+        <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div style="font-family:Prompt;font-size:22px;font-weight:600">${esc(v.plate)}</div><div class="muted">${esc(v.brand_model)} · ${esc(v.type)}</div></div>${st}</div>
+        <div style="border-top:1px solid #EDF2EE;padding-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div class="row" style="justify-content:space-between"><span class="muted">ผู้ดูแล</span><b>${esc(v.caretaker || '–')}</b></div>
+          <div class="row" style="justify-content:space-between"><span class="muted">เลขไมล์ล่าสุด</span><b>${nf(v.current_mileage)} กม.</b></div>
+          ${al.map(a => `<div class="row" style="justify-content:space-between"><span class="muted">${esc(a.name)}</span><b style="color:${a.level === 'due' ? 'var(--bad)' : 'var(--warn)'}">${a.next_date ? thD(a.next_date) : nf(a.next_km) + ' กม.'}</b></div>`).join('')}
+          ${v.note ? `<div class="muted">${esc(v.note)}</div>` : ''}</div>
+        <div class="row"><a class="btn sm" href="#/maint" data-mv="${v.vehicle_id}">แผนซ่อมบำรุง</a>${can('dispatcher') ? `<button class="btn sm" data-ev="${v.vehicle_id}">แก้ไข</button>` : ''}</div></article>`;
+    }).join('')}</div>`;
+  $$('[data-mv]').forEach(a => a.onclick = () => { S.cache.mV = a.dataset.mv; });
+  const edit = v => modal(v ? 'แก้ไข ' + v.plate : 'เพิ่มรถ', `<div class="grid g2">
+    <div><label class="f" for="vp1">ทะเบียน</label><input class="in" id="vp1" value="${esc(v?.plate || '')}"></div>
+    <div><label class="f" for="vp2">จังหวัด</label><input class="in" id="vp2" value="${esc(v?.province || 'ชลบุรี')}"></div>
+    <div><label class="f" for="vp3">ยี่ห้อ / รุ่น</label><input class="in" id="vp3" value="${esc(v?.brand_model || '')}"></div>
+    <div><label class="f" for="vp4">ประเภท</label><select class="in" id="vp4">${['รถยนต์', 'รถตู้', 'รถกระบะ', 'จักรยานยนต์'].map(x => `<option ${v?.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div><label class="f" for="vp5">ผู้ดูแล</label><input class="in" id="vp5" value="${esc(v?.caretaker || '')}"></div>
+    <div><label class="f" for="vp6">สถานะ</label><select class="in" id="vp6">${['พร้อมใช้', 'ซ่อมบำรุง', 'งดใช้'].map(x => `<option ${v?.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div><label class="f" for="vp7">เลขไมล์ปัจจุบัน</label><input class="in" id="vp7" inputmode="numeric" value="${v?.current_mileage ?? ''}"></div>
+    <div><label class="f" for="vp8">หมายเหตุ</label><input class="in" id="vp8" value="${esc(v?.note || '')}"></div></div>`, [
+    { label: 'ยกเลิก' },
+    { label: 'บันทึก', cls: 'pri', onClick: async ov => {
+      const ok = await run(() => api('saveVehicle', { vehicle: { vehicle_id: v?.vehicle_id, plate: $('#vp1', ov).value, province: $('#vp2', ov).value, brand_model: $('#vp3', ov).value, type: $('#vp4', ov).value, caretaker: $('#vp5', ov).value, status: $('#vp6', ov).value, current_mileage: $('#vp7', ov).value.replace(/,/g, ''), note: $('#vp8', ov).value } }));
+      if (!ok) return false; toast('บันทึกแล้ว'); render();
+    } }]);
+  $$('[data-ev]').forEach(b => b.onclick = () => edit(vehicleById(b.dataset.ev)));
+  if ($('#addV')) $('#addV').onclick = () => edit(null);
+}
+
+/* ========= MAINTENANCE ========= */
+async function pMaint(view) {
+  const vs = S.boot.vehicles;
+  const vid = S.cache.mV || vs[0].vehicle_id;
+  const d = await api('maintList', { vehicle_id: vid }, { quiet: true });
+  const lv = it => ({ due: '<span class="pill p-bad">ถึงกำหนด</span>', soon: '<span class="pill p-warn">ใกล้ถึงรอบ</span>', ok: '<span class="pill p-ok">ปกติ</span>', none: '<span class="pill p-gray">ยังไม่บันทึก</span>' })[it.level];
+  const left = it => [it.km_left !== null ? (it.km_left <= 0 ? 'เกิน ' + nf(-it.km_left) + ' กม.' : 'อีก ' + nf(it.km_left) + ' กม.') : '', it.days_left !== null ? (it.days_left <= 0 ? 'เลย ' + (-it.days_left) + ' วัน' : 'อีก ' + it.days_left + ' วัน') : ''].filter(Boolean).join(' · ');
+  const nDue = d.items.filter(i => i.level === 'due').length;
+  view.innerHTML = `<div class="head"><div><h1>แผนซ่อมบำรุงรักษายานพาหนะ</h1><div class="sub">เตือนอัตโนมัติจากเลขไมล์ล่าสุดและวันที่ครบรอบ</div></div></div>
+    <div class="chips" role="tablist">${vs.map(v => `<button class="chip ${v.vehicle_id === vid ? 'on' : ''}" data-v="${v.vehicle_id}" role="tab">${esc(v.plate)}</button>`).join('')}</div>
+    <div class="grid g4 kpis">
+      <div class="card kpi"><div class="l">รถ</div><div style="font-size:18px;font-weight:700">${esc(d.vehicle.plate)} ${esc(d.vehicle.brand_model)}</div><div class="muted" style="font-size:13px">ผู้ดูแล ${esc(d.vehicle.caretaker)}</div></div>
+      <div class="card kpi"><div class="l">เลขไมล์ล่าสุด</div><div class="n">${nf(d.vehicle.current_mileage)}</div></div>
+      <div class="card kpi"><div class="l">ใกล้ถึงรอบ</div><div class="n" style="color:#8A6A00">${d.items.filter(i => i.level === 'soon').length} <small>รายการ</small></div></div>
+      <div class="card kpi ${nDue ? 'warn' : ''}" style="${nDue ? 'background:#FCE8E6;border-color:#F4B9B2' : ''}"><div class="l">ถึงกำหนด</div><div class="n" style="color:${nDue ? 'var(--bad)' : 'var(--gd)'}">${nDue} <small>รายการ</small></div></div></div>
+    <section class="card flush"><div class="tw"><table class="t" style="min-width:1080px"><thead><tr><th>รายการ</th><th>รอบ</th><th>ทำล่าสุด</th><th class="num">ไมล์ที่ทำ</th><th class="num">ค่าใช้จ่าย</th><th>ครั้งถัดไป</th><th>สถานะ</th><th></th></tr></thead><tbody>
+      ${d.items.map(it => `<tr style="${it.level === 'due' ? 'background:#FFF7F6' : ''}"><td><b>${esc(it.name)}</b></td>
+        <td class="nowrap">${[it.interval_km ? nf(it.interval_km) + ' กม.' : '', it.interval_months ? it.interval_months + ' เดือน' : ''].filter(Boolean).join(' / ') || 'ตามสภาพ'}</td>
+        <td class="nowrap">${it.last_date ? thD(it.last_date) : '–'}</td><td class="num">${it.last_mileage ? nf(it.last_mileage) : '–'}</td><td class="num">${it.last_cost ? nf(it.last_cost) : '–'}</td>
+        <td>${[it.next_km !== null ? nf(it.next_km) + ' กม.' : '', it.next_date ? thD(it.next_date) : ''].filter(Boolean).join(' หรือ ') || '–'}<div class="muted" style="font-size:12px">${left(it)}</div></td>
+        <td>${lv(it)}</td><td class="nowrap"><button class="btn sm pri" data-rec="${it.item_id}">บันทึก</button>${can('dispatcher') ? ` <button class="btn sm" data-it="${it.item_id}">รอบ</button>` : ''}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card flush"><div class="ch"><h2>ประวัติการซ่อมบำรุง</h2></div>${d.logs.length ? `<div class="tw"><table class="t" style="min-width:720px"><thead><tr><th>วันที่</th><th>รายการ</th><th class="num">เลขไมล์</th><th class="num">ค่าใช้จ่าย</th><th>รายละเอียด</th><th>ผู้บันทึก</th></tr></thead><tbody>
+      ${d.logs.map(l => `<tr><td>${thD(l.date)}</td><td>${esc(d.items.find(i => i.item_id === l.item_id)?.name || '')}</td><td class="num">${l.mileage ? nf(l.mileage) : '–'}</td><td class="num">${l.cost ? nf(l.cost) : '–'}</td><td>${esc(l.detail)}</td><td class="muted">${esc(l.recorded_by)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติ</div>'}</section>`;
+  $$('[data-v]').forEach(b => b.onclick = () => { S.cache.mV = b.dataset.v; render(); });
+  $$('[data-rec]').forEach(b => b.onclick = () => {
+    const it = d.items.find(i => i.item_id === b.dataset.rec);
+    modal('บันทึก: ' + it.name, `<div class="grid g2">
+      <div><label class="f" for="md">วันที่ทำ</label><input class="in" type="date" id="md" value="${todayISO()}"></div>
+      <div><label class="f" for="mm">เลขไมล์</label><input class="in" id="mm" inputmode="numeric" value="${d.vehicle.current_mileage || ''}"></div>
+      <div><label class="f" for="mc">ค่าใช้จ่าย (บาท)</label><input class="in" id="mc" inputmode="decimal"></div>
+      <div><label class="f" for="mt2">รายละเอียด / ร้าน</label><input class="in" id="mt2"></div></div>`, [
+      { label: 'ยกเลิก' },
+      { label: 'บันทึก', cls: 'pri', onClick: async ov => { const ok = await run(() => api('addMaint', { item_id: it.item_id, date: $('#md', ov).value, mileage: $('#mm', ov).value.replace(/,/g, ''), cost: $('#mc', ov).value, detail: $('#mt2', ov).value })); if (!ok) return false; toast('บันทึกแล้ว'); render(); } }]);
+  });
+  $$('[data-it]').forEach(b => b.onclick = () => {
+    const it = d.items.find(i => i.item_id === b.dataset.it);
+    modal('ตั้งรอบ: ' + it.name, `<div class="grid g2"><div><label class="f" for="ik">ทุก (กม.)</label><input class="in" id="ik" inputmode="numeric" value="${it.interval_km}"></div>
+      <div><label class="f" for="im">ทุก (เดือน)</label><input class="in" id="im" inputmode="numeric" value="${it.interval_months}"></div></div><div class="muted" style="font-size:13px;margin-top:8px">เว้นว่างได้ ถ้าไม่มีรอบแบบนั้น</div>`, [
+      { label: 'ยกเลิก' },
+      { label: 'บันทึก', cls: 'pri', onClick: async ov => { const ok = await run(() => api('saveMaintItem', { item: { item_id: it.item_id, name: it.name, interval_km: $('#ik', ov).value, interval_months: $('#im', ov).value } })); if (!ok) return false; toast('บันทึกแล้ว'); render(); } }]);
+  });
+}
+
+/* ========= USERS ========= */
+async function pUsers(view) {
+  const list = await api('listUsers', {}, { quiet: true });
+  view.innerHTML = `<div class="head"><div><h1>ผู้ใช้งาน</h1><div class="sub">ผู้ใช้ใหม่ได้รหัส PIN เริ่มต้น 1234 และต้องเปลี่ยนตอนเข้าครั้งแรก</div></div><button class="btn pri" id="addU">+ เพิ่มผู้ใช้</button></div>
+    <section class="card flush"><div class="tw"><table class="t" style="min-width:860px"><thead><tr><th>ชื่อ-สกุล</th><th>ชื่อผู้ใช้</th><th>ตำแหน่ง</th><th>กลุ่มงาน</th><th>บทบาท</th><th>ขับรถ</th><th>สถานะ</th><th></th></tr></thead><tbody>
+    ${list.map(u => `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.position)}</td><td>${esc(u.group_name)}</td><td>${esc(ROLE[u.role])}</td><td>${u.is_driver === 'Y' ? 'ใช่' : ''}</td>
+      <td>${u.active === 'Y' ? '<span class="pill p-ok">ใช้งาน</span>' : '<span class="pill p-gray">ปิด</span>'}</td>
+      <td class="nowrap"><button class="btn sm" data-eu="${u.user_id}">แก้ไข</button> <button class="btn sm" data-rp="${u.user_id}">รีเซ็ต PIN</button></td></tr>`).join('')}</tbody></table></div></section>`;
+  const edit = u => modal(u ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้', `<div class="grid g2">
+    <div><label class="f" for="u1">ชื่อ-สกุล</label><input class="in" id="u1" value="${esc(u?.full_name || '')}"></div>
+    <div><label class="f" for="u2">ชื่อผู้ใช้ (a-z, 0-9)</label><input class="in" id="u2" value="${esc(u?.username || '')}"></div>
+    <div><label class="f" for="u3">ตำแหน่ง</label><input class="in" id="u3" value="${esc(u?.position || '')}"></div>
+    <div><label class="f" for="u4">กลุ่มงาน</label><input class="in" id="u4" list="grpL" value="${esc(u?.group_name || '')}"><datalist id="grpL">${S.boot.groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+    <div><label class="f" for="u5">บทบาท</label><select class="in" id="u5">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${(u?.role || 'user') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label class="f" for="u6">เป็นพนักงานขับรถ</label><select class="in" id="u6"><option value="N">ไม่ใช่</option><option value="Y" ${u?.is_driver === 'Y' ? 'selected' : ''}>ใช่</option></select></div>
+    <div><label class="f" for="u7">สถานะ</label><select class="in" id="u7"><option value="Y">ใช้งาน</option><option value="N" ${u?.active === 'N' ? 'selected' : ''}>ปิดใช้งาน</option></select></div></div>`, [
+    { label: 'ยกเลิก' },
+    { label: 'บันทึก', cls: 'pri', onClick: async ov => {
+      const ok = await run(() => api('saveUser', { user: { user_id: u?.user_id, full_name: $('#u1', ov).value, username: $('#u2', ov).value, position: $('#u3', ov).value, group_name: $('#u4', ov).value, role: $('#u5', ov).value, is_driver: $('#u6', ov).value, active: $('#u7', ov).value } }));
+      if (!ok) return false; toast('บันทึกแล้ว'); await refreshBoot(); render();
+    } }]);
+  $('#addU').onclick = () => edit(null);
+  $$('[data-eu]').forEach(b => b.onclick = () => edit(list.find(x => x.user_id === b.dataset.eu)));
+  $$('[data-rp]').forEach(b => b.onclick = async () => {
+    const ok = await modal('รีเซ็ตรหัส PIN', 'ตั้งรหัส PIN กลับเป็น 1234 และให้ผู้ใช้เปลี่ยนตอนเข้าครั้งถัดไป', [{ label: 'ยกเลิก' }, { label: 'รีเซ็ต', cls: 'danger', value: 'y' }]);
+    if (ok === 'y' && await run(() => api('resetPin', { user_id: b.dataset.rp }))) toast('รีเซ็ตแล้ว');
+  });
+}
+
+/* ========= PRINT แบบ 3 ========= */
+function printForm(r) {
+  const s = r.settings || S.boot.settings;
+  const dt = iso => { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return { d, m: MONF[m - 1], y: y + 543 }; };
+  const c = dt(r.created_at), a = dt(r.start), b = dt(r.end);
+  const u = (v, w) => `<span class="u" style="${w ? 'display:inline-block;min-width:' + w + 'px' : ''}">${esc(v)}</span>`;
+  const places = [0, 1, 2, 3].map(i => `<div style="padding-left:48px">${i + 1}. ${u(r.places[i] || '', 360)}</div>`).join('');
+  const signed = (name, at) => name ? `<div style="font-size:13px;color:#00451F">ลงนามในระบบ ${esc(name)} ${at ? thD(at) + ' ' + esc(at.slice(11)) : ''}</div>` : '';
+  $('#printArea').innerHTML = `<div class="f3">
+    <div style="text-align:right;font-weight:700">แบบ 3</div>
+    <div style="text-align:center;font-size:21px;font-weight:700;margin-bottom:6px">ใบขออนุญาตใช้รถส่วนกลาง</div>
+    <div style="text-align:right">วันที่ ${u(c.d)} เดือน ${u(c.m)} พ.ศ. ${u(c.y)}</div>
+    <div>เรียน (ผู้มีอำนาจสั่งใช้รถ) ${u(s.DIRECTOR_TITLE || 'สาธารณสุขอำเภอศรีราชา')}</div>
+    <div style="text-indent:48px">ข้าพเจ้า ${u(r.requester_name, 220)} ตำแหน่ง ${u(r.position, 200)}</div>
+    <div>ขออนุญาตใช้รถยนต์ไปราชการที่</div>${places}
+    <div>เพื่อติดต่อราชการในเรื่อง ${u(r.purpose, 380)}</div>
+    <div>ในท้องที่จังหวัด ${u(r.province, 180)} มีคนนั่ง ${u(r.passengers, 60)} คน</div>
+    <div>ในวันที่ ${u(a.d)} เดือน ${u(a.m)} พ.ศ. ${u(a.y)} เวลา ${u(r.start.slice(11).replace(':', '.'))} น.</div>
+    <div>กลับวันที่ ${u(b.d)} เดือน ${u(b.m)} พ.ศ. ${u(b.y)} เวลา ${u(r.end.slice(11).replace(':', '.'))} น.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px">
+      <div class="c">(ลงชื่อ) ...................................... ผู้ขออนุญาต<br>( ${esc(r.requester_name)} )${signed(r.requester_name, r.created_at)}</div>
+      <div class="c">(ลงชื่อ) ...................................... หน.กลุ่ม หรือผู้แทน<br>( ${esc(r.head_by || r.head_name || '..................................')} )<br>ศูนย์/กลุ่ม/ฝ่าย ${esc(r.group_name || '')}${signed(r.head_by, r.head_at)}</div></div>
+    <div class="c" style="margin-top:16px">...................................... (ลงนามผู้มีอำนาจสั่งใช้รถ)<br>( ${esc(s.DIRECTOR_NAME || '')} )<br>${esc(s.DIRECTOR_TITLE || '')}${signed(r.director_by, r.director_at)}</div>
+    <div style="border-top:1px solid #999;margin-top:18px;padding-top:10px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px">
+      <div><b>หมายเหตุ</b><br>1) ใช้รถส่วนกลางหมายเลขทะเบียน ${u(r.plate ? r.plate + ' ' + (vehicleById(r.vehicle_id)?.province || '') : '', 150)}<br>2) พนักงานขับรถยนต์ชื่อ ${u(r.driver_name || '', 200)}</div>
+      <div class="c">(ลงชื่อ) ......................................<br>หน.ยานพาหนะ / ผู้จัดคิวรถยนต์<br>( ${esc(s.DISPATCHER_NAME || '')} )<br>${esc(s.DISPATCHER_POSITION || '')}${signed(r.dispatch_by, r.dispatch_at)}</div></div>
+    <div style="margin-top:14px;font-size:12px;color:#555">เลขที่คำขอ ${esc(r.request_id)} · พิมพ์จากระบบจองรถยนต์ราชการ สสอ.ศรีราชา</div></div>`;
+  setTimeout(() => window.print(), 300);
+}
+
+/* ========= START ========= */
+(async function start() {
+  if (S.token) {
+    try { S.boot = await api('bootstrap'); S.user = S.boot.user; }
+    catch (e) { logoutLocal(); toast(e.message, true); }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
