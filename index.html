@@ -6,6 +6,9 @@
 <title>ระบบจองรถยนต์ราชการ · สสอ.ศรีราชา</title>
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -184,7 +187,7 @@ table.mg td.tot{background:var(--gxl);font-weight:700}
 const API_URL = 'https://script.google.com/macros/s/AKfycbz1snW9sQCld5Ds0CRpj107eMPAPQ1syrFpgy4A9rdzXT2oIEnSzpaCqps5NWYX-SCKKw/exec';
 
 /* ========= STATE ========= */
-const S = { token: localStorage.getItem('cb_token') || '', user: null, boot: null, cache: {} };
+const S = { token: localStorage.getItem('cb_token') || '', user: null, boot: null, cache: {}, pc: {}, reval: {} };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -231,6 +234,11 @@ async function api(action, data = {}, opt = {}) {
       if (String(j.error).startsWith('AUTH:')) { logoutLocal(); throw new Error(j.error.slice(5).trim()); }
       throw new Error(j.error);
     }
+    if (!READS.has(action) && !['login', 'logout', 'batch', 'changePin'].includes(action)) {
+      // บันทึกข้อมูลแล้ว → ล้าง cache ของหน้า และอัปเดตข้อมูลหลัก (รถ/จำนวนรออนุมัติ) เบื้องหลัง
+      S.pc = {};
+      setTimeout(() => refreshBoot().catch(() => { }), 0);
+    }
     return j.data;
   } finally { if (!opt.quiet) busy(false); }
 }
@@ -241,6 +249,75 @@ function toast(msg, err) {
   toastT = setTimeout(() => t.className = 'hidden', err ? 5000 : 2600);
 }
 async function run(fn) { try { return await fn(); } catch (e) { toast(e.message || String(e), true); } }
+
+/* ========= PAGE CACHE =========
+ * แสดงข้อมูลที่เคยโหลดไว้ทันที แล้วค่อยดึงข้อมูลใหม่เบื้องหลัง (stale-while-revalidate)
+ * ถ้าข้อมูลใหม่ต่างจากเดิม จะวาดหน้าใหม่ให้เอง (ยกเว้นกำลังพิมพ์ฟอร์มอยู่)
+ */
+const READS = new Set(['bootstrap', 'dashboard', 'dayView', 'availability', 'listRequests', 'getRequest', 'fuelSummary', 'monthlyUsage', 'maintList', 'listUsers', 'me']);
+const ck = (a, d) => a + '|' + JSON.stringify(d || {});
+const FRESH_MS = 30000;
+async function get(action, data = {}) { return (await getMany([[action, data]]))[0]; }
+async function getMany(pairs) {
+  const out = [], miss = [];
+  pairs.forEach(([a, d], i) => {
+    const h = S.pc[ck(a, d)];
+    if (h) { out[i] = h.d; if (Date.now() - h.t > FRESH_MS) revalidate(a, d); } else miss.push(i);
+  });
+  if (miss.length === 1) {
+    const [a, d] = pairs[miss[0]];
+    const r = await api(a, d, { quiet: true });
+    S.pc[ck(a, d)] = { t: Date.now(), d: r }; out[miss[0]] = r;
+  } else if (miss.length > 1) {
+    const res = await api('batch', { calls: miss.map(i => ({ action: pairs[i][0], ...(pairs[i][1] || {}) })) }, { quiet: true });
+    res.forEach((r, j) => {
+      const i = miss[j];
+      if (!r.ok) throw new Error(r.error);
+      S.pc[ck(...pairs[i])] = { t: Date.now(), d: r.data }; out[i] = r.data;
+    });
+  }
+  return out;
+}
+function revalidate(a, d) {
+  const k = ck(a, d);
+  if (S.reval[k]) return;
+  S.reval[k] = 1;
+  const at = location.hash;
+  api(a, d, { quiet: true }).then(r => {
+    const old = S.pc[k];
+    S.pc[k] = { t: Date.now(), d: r };
+    if (a === 'bootstrap') { S.boot = r; S.user = r.user; }
+    if (old && JSON.stringify(old.d) !== JSON.stringify(r) && location.hash === at && canAutoRerender()) render();
+  }).catch(() => { }).finally(() => delete S.reval[k]);
+}
+function canAutoRerender() {
+  if ($('.ov') || ['book', 'daily'].includes(route().name)) return false;
+  const a = document.activeElement;
+  return !(a && a.closest && a.closest('#view') && /INPUT|SELECT|TEXTAREA/.test(a.tagName));
+}
+/** โหลดข้อมูลหน้าอื่น ๆ ล่วงหน้าในการเรียกครั้งเดียว → กดเมนูแล้วขึ้นทันที */
+function prefetch() {
+  if (!S.boot) return;
+  const m = todayISO().slice(0, 7);
+  const pairs = [['listRequests', { scope: 'mine' }], ['monthlyUsage', { month: m }], ['fuelSummary', { month: m }]];
+  if (can('head', 'director', 'dispatcher')) pairs.push(['listRequests', { scope: 'pending' }]);
+  if (S.boot.vehicles[0]) pairs.push(['maintList', { vehicle_id: S.boot.vehicles[0].vehicle_id }]);
+  const need = pairs.filter(([a, d]) => !S.pc[ck(a, d)]);
+  if (need.length) getMany(need).catch(() => { });
+}
+/** โหลดข้อมูลเริ่มต้น + หน้าแรก ในการเรียกครั้งเดียว */
+async function initData() {
+  const [b] = await getMany([['bootstrap', {}], ['dashboard', {}], ['dayView', { date: S.cache.homeDate || todayISO() }]]);
+  S.boot = b; S.user = b.user;
+}
+function findCachedReq(id) {
+  for (const v of Object.values(S.pc)) {
+    const d = v.d;
+    const lists = Array.isArray(d) ? [d] : [d && d.upcoming, d && d.items].filter(Array.isArray);
+    for (const l of lists) { const r = l.find(x => x && x.request_id === id); if (r) return r; }
+  }
+  return null;
+}
 
 /* ========= MODAL ========= */
 function modal(title, bodyHtml, buttons = []) {
@@ -297,15 +374,16 @@ window.addEventListener('hashchange', render);
 
 async function render() {
   if (!S.token || !S.user) return renderLogin();
-  if (!S.boot) { const ok = await run(async () => { S.boot = await api('bootstrap'); S.user = S.boot.user; }); if (!ok && !S.boot) return; }
+  if (!S.boot) { await run(initData); if (!S.boot) return; }
   if (S.user.must_change_pin === 'Y') return changePinDialog(true);
   const r = route();
   if (r.name === 'print') return;
   renderShell(r.name);
   const view = $('#view');
-  view.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  view.innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 10px"></div>กำลังโหลด…</div>';
   $('nav.side').classList.remove('open');
   await run(() => ROUTES[r.name].render(view, r.args));
+  if (!S.prefetched) { S.prefetched = true; setTimeout(prefetch, 200); }
 }
 
 function renderShell(active) {
@@ -333,7 +411,11 @@ function renderShell(active) {
   }).join('');
 }
 
-async function refreshBoot() { S.boot = await api('bootstrap', {}, { quiet: true }); renderShell(route().name); }
+async function refreshBoot() {
+  const b = await api('bootstrap', {}, { quiet: true });
+  S.boot = b; S.user = b.user; S.pc[ck('bootstrap', {})] = { t: Date.now(), d: b };
+  if ($('#shell')) renderShell(route().name);
+}
 
 /* ========= LOGIN ========= */
 function renderLogin() {
@@ -349,11 +431,11 @@ function renderLogin() {
     run(async () => {
       const d = await api('login', { username: $('#lu').value, pin: $('#lp').value });
       S.token = d.token; S.user = d.user; localStorage.setItem('cb_token', d.token);
-      $('#app').innerHTML = ''; S.boot = null; render();
+      $('#app').innerHTML = ''; S.boot = null; S.pc = {}; S.prefetched = false; render();
     });
   };
 }
-function logoutLocal() { S.token = ''; S.user = null; S.boot = null; localStorage.removeItem('cb_token'); $('#app').innerHTML = ''; }
+function logoutLocal() { S.token = ''; S.user = null; S.boot = null; S.pc = {}; S.prefetched = false; localStorage.removeItem('cb_token'); $('#app').innerHTML = ''; }
 async function meMenu() {
   await modal(S.user.full_name, `<div class="muted">${esc(S.user.position || '')} · ${esc(S.user.group_name || '')}<br>บทบาท: ${esc(ROLE[S.user.role])}</div>`, [
     { label: 'เปลี่ยนรหัส PIN', onClick: () => { setTimeout(() => changePinDialog(false)); } },
@@ -384,7 +466,7 @@ async function changePinDialog(forced) {
 /* ========= HOME ========= */
 async function pHome(view) {
   const date = S.cache.homeDate || todayISO();
-  const [d, day] = await Promise.all([api('dashboard', {}, { quiet: true }), api('dayView', { date }, { quiet: true })]);
+  const [d, day] = await getMany([['dashboard', {}], ['dayView', { date }]]);
   const H0 = 7, H1 = 19;
   const pos = (s, e) => {
     const toH = x => x.slice(0, 10) < date ? H0 : x.slice(0, 10) > date ? H1 : Number(x.slice(11, 13)) + Number(x.slice(14, 16)) / 60;
@@ -445,7 +527,7 @@ document.addEventListener('click', e => {
 
 /* ========= REQUEST DETAIL ========= */
 async function showRequest(id) {
-  const r = await run(() => api('getRequest', { request_id: id }));
+  const r = findCachedReq(id) || await run(() => api('getRequest', { request_id: id }));
   if (!r) return;
   const btns = [{ label: 'พิมพ์แบบ 3', onClick: () => { printForm(r); } }];
   if (['PENDING_HEAD', 'PENDING_DIRECTOR', 'PENDING_DISPATCH', 'APPROVED'].includes(r.status) && (r.requester_id === S.user.user_id || can('dispatcher')))
@@ -484,7 +566,7 @@ async function completeTrip(r) {
     <div><label class="f" for="mi">เลขไมล์กลับ</label><input class="in" id="mi" inputmode="numeric"></div></div>
     <div class="muted" style="font-size:13px;margin-top:8px">ระบบจะบันทึกลงรายงานการใช้รถประจำวันให้อัตโนมัติ</div>`, [
     { label: 'ยกเลิก' },
-    { label: 'บันทึก', cls: 'pri', onClick: async ov => { const ok = await run(() => api('completeTrip', { request_id: r.request_id, mileage_out: $('#mo', ov).value.replace(/,/g, ''), mileage_in: $('#mi', ov).value.replace(/,/g, '') })); if (!ok) return false; toast('บันทึกแล้ว'); await refreshBoot(); render(); } }
+    { label: 'บันทึก', cls: 'pri', onClick: async ov => { const ok = await run(() => api('completeTrip', { request_id: r.request_id, mileage_out: $('#mo', ov).value.replace(/,/g, ''), mileage_in: $('#mi', ov).value.replace(/,/g, '') })); if (!ok) return false; toast('บันทึกแล้ว'); render(); } }
   ]);
 }
 
@@ -577,7 +659,7 @@ async function pBook(view) {
 
 /* ========= MINE ========= */
 async function pMine(view) {
-  const list = await api('listRequests', { scope: 'mine' }, { quiet: true });
+  const list = await get('listRequests', { scope: 'mine' });
   const up = list.filter(r => ['PENDING_HEAD', 'PENDING_DIRECTOR', 'PENDING_DISPATCH', 'APPROVED'].includes(r.status));
   const past = list.filter(r => !up.includes(r));
   view.innerHTML = `<div class="head"><div><h1>รายการของฉัน</h1><div class="sub">คำขอที่ฉันส่ง และงานที่ฉันเป็นคนขับ</div></div><a class="btn pri" href="#/book">+ จองรถใหม่</a></div>
@@ -589,8 +671,8 @@ async function pMine(view) {
 async function pApprove(view) {
   const tab = S.cache.apTab || 'pending';
   const month = S.cache.apMonth || todayISO().slice(0, 7);
-  const list = tab === 'pending' ? await api('listRequests', { scope: 'pending' }, { quiet: true })
-    : await api('listRequests', { scope: 'all', from: month + '-01', to: month + '-31' }, { quiet: true });
+  const list = tab === 'pending' ? await get('listRequests', { scope: 'pending' })
+    : await get('listRequests', { scope: 'all', from: month + '-01', to: month + '-31' });
   const drivers = S.boot.drivers;
   view.innerHTML = `<div class="head"><div><h1>${tab === 'pending' ? 'รอดำเนินการ' : 'คำขอทั้งหมด'}</h1><div class="sub">${esc(ROLE[S.user.role])} · ${tab === 'pending' ? list.length + ' รายการ' : thMonth(month)}</div></div>
     <div class="row"><div class="seg"><button data-tab="pending" class="${tab === 'pending' ? 'on' : ''}">รอดำเนินการ</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">ทั้งหมด</button></div>
@@ -618,7 +700,7 @@ async function pApprove(view) {
   </article>`).join('');
   for (const card of $$('.rq', box)) {
     const r = list.find(x => x.request_id === card.dataset.id);
-    const after = async () => { await refreshBoot(); render(); };
+    const after = () => render();
     const app = $('.do-app', card);
     if (app) app.onclick = async () => { if (await run(() => api('approve', { request_id: r.request_id }))) { toast('บันทึกแล้ว'); after(); } };
     $('.do-rej', card).onclick = () => modal('ไม่อนุมัติ ' + r.request_id, `<label class="f" for="rr">เหตุผล</label><input class="in" id="rr">`, [
@@ -637,7 +719,7 @@ async function pApprove(view) {
 /* ========= DAILY LOG ========= */
 async function pDaily(view) {
   const month = S.cache.dMonth || todayISO().slice(0, 7);
-  const data = await api('monthlyUsage', { month }, { quiet: true });
+  const data = await get('monthlyUsage', { month });
   const vs = S.boot.vehicles;
   const lastV = S.cache.dV || vs[0]?.vehicle_id;
   view.innerHTML = `<div class="head"><div><h1>บันทึกการใช้รถรายวัน</h1><div class="sub">บันทึกเลขไมล์และผู้ใช้รถ ถ้าเติมน้ำมันวันนั้นให้กรอกลิตรและยอดเงินด้วย</div></div><a class="btn" href="#/report">ดูรายงานประจำเดือน</a></div>
@@ -684,7 +766,7 @@ async function pDaily(view) {
         if (go !== 'go' || !await run(() => submit(true))) return;
       } else return toast(err.message, true);
     }
-    toast('บันทึกแล้ว'); await refreshBoot(); render();
+    toast('บันทึกแล้ว'); render();
   };
   $$('[data-del]', view).forEach(b => b.onclick = async () => {
     const ok = await modal('ลบรายการ', 'ต้องการลบรายการนี้หรือไม่', [{ label: 'ยกเลิก' }, { label: 'ลบ', cls: 'danger', value: 'y' }]);
@@ -695,7 +777,7 @@ async function pDaily(view) {
 /* ========= MONTHLY REPORT (grid like Excel) ========= */
 async function pReport(view) {
   const month = S.cache.rMonth || todayISO().slice(0, 7);
-  const d = await api('monthlyUsage', { month }, { quiet: true });
+  const d = await get('monthlyUsage', { month });
   const days = [...Array(d.days_in_month)].map((_, i) => i + 1);
   const [yy, mm] = month.split('-').map(Number);
   const isWk = dd => [0, 6].includes(new Date(yy, mm - 1, dd).getDay());
@@ -741,7 +823,7 @@ async function pReport(view) {
 /* ========= FUEL ========= */
 async function pFuel(view) {
   const month = S.cache.fMonth || todayISO().slice(0, 7);
-  const d = await api('fuelSummary', { month }, { quiet: true });
+  const d = await get('fuelSummary', { month });
   const vs = S.boot.vehicles;
   view.innerHTML = `<div class="head"><div><h1>น้ำมันเชื้อเพลิง</h1><div class="sub">กรอกเลขไมล์ ลิตร และยอดเงิน ระบบคำนวณระยะทาง อัตราสิ้นเปลือง และต้นทุนต่อ กม. ให้เอง</div></div>
     <div class="row"><div class="seg"><button id="fp">‹</button><button id="fn">›</button></div><input class="in" type="month" id="fm" value="${month}" style="width:170px"></div></div>
@@ -775,7 +857,7 @@ async function pFuel(view) {
         if (go2 !== 'go' || !await run(() => send(true))) return;
       } else return toast(err.message, true);
     }
-    toast('บันทึกแล้ว'); await refreshBoot(); render();
+    toast('บันทึกแล้ว'); render();
   };
   $$('[data-del]', view).forEach(b => b.onclick = async () => {
     const ok = await modal('ลบรายการ', 'ต้องการลบรายการเติมน้ำมันนี้หรือไม่', [{ label: 'ยกเลิก' }, { label: 'ลบ', cls: 'danger', value: 'y' }]);
@@ -785,8 +867,8 @@ async function pFuel(view) {
 
 /* ========= VEHICLES ========= */
 async function pVehicles(view) {
-  await refreshBoot();
-  const d = await api('dashboard', {}, { quiet: true });
+  const [b, d] = await getMany([['bootstrap', {}], ['dashboard', {}]]);
+  S.boot = b;
   const vs = S.boot.vehicles;
   const alertsFor = id => d.maintAlerts.filter(a => a.vehicle_id === id);
   view.innerHTML = `<div class="head"><div><h1>ข้อมูลรถและผู้ดูแล</h1><div class="sub">${vs.filter(v => v.type !== 'จักรยานยนต์').length} รถยนต์ · ${vs.filter(v => v.type === 'จักรยานยนต์').length} จักรยานยนต์</div></div>
@@ -826,7 +908,7 @@ async function pVehicles(view) {
 async function pMaint(view) {
   const vs = S.boot.vehicles;
   const vid = S.cache.mV || vs[0].vehicle_id;
-  const d = await api('maintList', { vehicle_id: vid }, { quiet: true });
+  const d = await get('maintList', { vehicle_id: vid });
   const lv = it => ({ due: '<span class="pill p-bad">ถึงกำหนด</span>', soon: '<span class="pill p-warn">ใกล้ถึงรอบ</span>', ok: '<span class="pill p-ok">ปกติ</span>', none: '<span class="pill p-gray">ยังไม่บันทึก</span>' })[it.level];
   const left = it => [it.km_left !== null ? (it.km_left <= 0 ? 'เกิน ' + nf(-it.km_left) + ' กม.' : 'อีก ' + nf(it.km_left) + ' กม.') : '', it.days_left !== null ? (it.days_left <= 0 ? 'เลย ' + (-it.days_left) + ' วัน' : 'อีก ' + it.days_left + ' วัน') : ''].filter(Boolean).join(' · ');
   const nDue = d.items.filter(i => i.level === 'due').length;
@@ -867,7 +949,7 @@ async function pMaint(view) {
 
 /* ========= USERS ========= */
 async function pUsers(view) {
-  const list = await api('listUsers', {}, { quiet: true });
+  const list = await get('listUsers', {});
   view.innerHTML = `<div class="head"><div><h1>ผู้ใช้งาน</h1><div class="sub">ผู้ใช้ใหม่ได้รหัส PIN เริ่มต้น 1234 และต้องเปลี่ยนตอนเข้าครั้งแรก</div></div><button class="btn pri" id="addU">+ เพิ่มผู้ใช้</button></div>
     <section class="card flush"><div class="tw"><table class="t" style="min-width:860px"><thead><tr><th>ชื่อ-สกุล</th><th>ชื่อผู้ใช้</th><th>ตำแหน่ง</th><th>กลุ่มงาน</th><th>บทบาท</th><th>ขับรถ</th><th>สถานะ</th><th></th></tr></thead><tbody>
     ${list.map(u => `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.position)}</td><td>${esc(u.group_name)}</td><td>${esc(ROLE[u.role])}</td><td>${u.is_driver === 'Y' ? 'ใช่' : ''}</td>
@@ -884,7 +966,7 @@ async function pUsers(view) {
     { label: 'ยกเลิก' },
     { label: 'บันทึก', cls: 'pri', onClick: async ov => {
       const ok = await run(() => api('saveUser', { user: { user_id: u?.user_id, full_name: $('#u1', ov).value, username: $('#u2', ov).value, position: $('#u3', ov).value, group_name: $('#u4', ov).value, role: $('#u5', ov).value, is_driver: $('#u6', ov).value, active: $('#u7', ov).value } }));
-      if (!ok) return false; toast('บันทึกแล้ว'); await refreshBoot(); render();
+      if (!ok) return false; toast('บันทึกแล้ว'); render();
     } }]);
   $('#addU').onclick = () => edit(null);
   $$('[data-eu]').forEach(b => b.onclick = () => edit(list.find(x => x.user_id === b.dataset.eu)));
@@ -927,7 +1009,7 @@ function printForm(r) {
 /* ========= START ========= */
 (async function start() {
   if (S.token) {
-    try { S.boot = await api('bootstrap'); S.user = S.boot.user; }
+    try { await initData(); }
     catch (e) { logoutLocal(); toast(e.message, true); }
   }
   render();
