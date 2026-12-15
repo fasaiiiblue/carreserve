@@ -953,7 +953,7 @@ async function pMaint(view) {
 /* ========= USERS ========= */
 async function pUsers(view) {
   const list = await get('listUsers', {});
-  view.innerHTML = `<div class="head"><div><h1>ผู้ใช้งาน</h1><div class="sub">ผู้ใช้ใหม่ได้รหัส PIN เริ่มต้น 1234 และต้องเปลี่ยนตอนเข้าครั้งแรก</div></div><button class="btn pri" id="addU">+ เพิ่มผู้ใช้</button></div>
+  view.innerHTML = `<div class="head"><div><h1>ผู้ใช้งาน</h1><div class="sub">ผู้ใช้ใหม่ได้รหัส PIN เริ่มต้น 1234 และต้องเปลี่ยนตอนเข้าครั้งแรก</div></div><div class="row"><button class="btn" id="impU">นำเข้าหลายคน</button><button class="btn pri" id="addU">+ เพิ่มผู้ใช้</button></div></div>
     <section class="card flush"><div class="tw"><table class="t" style="min-width:860px"><thead><tr><th>ชื่อ-สกุล</th><th>ชื่อผู้ใช้</th><th>ตำแหน่ง</th><th>กลุ่มงาน</th><th>บทบาท</th><th>ขับรถ</th><th>สถานะ</th><th></th></tr></thead><tbody>
     ${list.map(u => `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.position)}</td><td>${esc(u.group_name)}</td><td>${esc(ROLE[u.role])}</td><td>${u.is_driver === 'Y' ? 'ใช่' : ''}</td>
       <td>${u.active === 'Y' ? '<span class="pill p-ok">ใช้งาน</span>' : '<span class="pill p-gray">ปิด</span>'}</td>
@@ -972,11 +972,70 @@ async function pUsers(view) {
       if (!ok) return false; toast('บันทึกแล้ว'); render();
     } }]);
   $('#addU').onclick = () => edit(null);
+  $('#impU').onclick = importUsersDialog;
   $$('[data-eu]').forEach(b => b.onclick = () => edit(list.find(x => x.user_id === b.dataset.eu)));
   $$('[data-rp]').forEach(b => b.onclick = async () => {
     const ok = await modal('รีเซ็ตรหัส PIN', 'ตั้งรหัส PIN กลับเป็น 1234 และให้ผู้ใช้เปลี่ยนตอนเข้าครั้งถัดไป', [{ label: 'ยกเลิก' }, { label: 'รีเซ็ต', cls: 'danger', value: 'y' }]);
     if (ok === 'y' && await run(() => api('resetPin', { user_id: b.dataset.rp }))) toast('รีเซ็ตแล้ว');
   });
+}
+
+/* ========= IMPORT USERS ========= */
+const IMPORT_COLS = ['full_name', 'username', 'position', 'group_name', 'role', 'is_driver'];
+function downloadFile(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type }));
+  a.download = name; a.click();
+}
+function parsePasted(text) {
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  const rows = lines.map(l => (l.includes('\t') ? l.split('\t') : l.split(',')).map(c => c.trim().replace(/^"|"$/g, '')));
+  if (rows.length && /ชื่อ|name/i.test(rows[0][0] || '')) rows.shift(); // ข้ามแถวหัวตาราง
+  return rows.filter(r => r.some(Boolean)).map(r => Object.fromEntries(IMPORT_COLS.map((k, i) => [k, r[i] || ''])));
+}
+async function importUsersDialog() {
+  const preview = rows => !rows.length ? '<div class="muted">ยังไม่มีข้อมูล</div>' :
+    `<div class="muted" style="margin-bottom:6px">พบ ${rows.length} คน${rows.length > 8 ? ' (แสดง 8 คนแรก)' : ''}</div>
+     <div class="tw" style="max-height:220px;overflow:auto"><table class="t" style="font-size:13px"><thead><tr><th>ชื่อ-สกุล</th><th>ชื่อผู้ใช้</th><th>ตำแหน่ง</th><th>กลุ่มงาน</th><th>บทบาท</th><th>ขับรถ</th></tr></thead><tbody>
+     ${rows.slice(0, 8).map(r => `<tr>${IMPORT_COLS.map(k => `<td>${esc(r[k]) || (k === 'username' ? '<span class="muted">(สร้างให้)</span>' : k === 'role' ? '<span class="muted">เจ้าหน้าที่</span>' : '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  let rows = [];
+  await new Promise(resolve => {
+    modal('นำเข้าผู้ใช้หลายคน', `
+      <ol style="margin:0 0 10px;padding-left:20px;line-height:1.6;font-size:14px">
+        <li>เรียงคอลัมน์ใน Excel: <b>ชื่อ-สกุล · ชื่อผู้ใช้ · ตำแหน่ง · กลุ่มงาน · บทบาท · ขับรถ</b></li>
+        <li>คัดลอกทั้งตาราง (มีหรือไม่มีแถวหัวก็ได้) แล้ววางในช่องด้านล่าง</li>
+      </ol>
+      <div class="muted" style="font-size:13px;margin-bottom:8px">ชื่อผู้ใช้เว้นว่างได้ ระบบจะตั้งให้เป็น user001, user002… · บทบาทใส่ได้: เจ้าหน้าที่, หัวหน้ากลุ่ม, ผู้จัดคิวรถ, สาธารณสุขอำเภอ (ว่าง = เจ้าหน้าที่) · ขับรถ: ใช่ หรือเว้นว่าง</div>
+      <button class="btn sm" id="tplDl" type="button" style="margin-bottom:10px">ดาวน์โหลดไฟล์ตัวอย่าง (.csv)</button>
+      <textarea class="in" id="impTx" rows="7" placeholder="วางข้อมูลจาก Excel ที่นี่"></textarea>
+      <div id="impPv" style="margin-top:10px"></div>`, [
+      { label: 'ยกเลิก', onClick: () => { resolve(); } },
+      { label: 'นำเข้า', cls: 'pri', onClick: async ov => {
+        rows = parsePasted($('#impTx', ov).value);
+        if (!rows.length) { toast('ยังไม่มีข้อมูลที่จะนำเข้า', true); return false; }
+        const res = await run(() => api('importUsers', { rows }));
+        if (!res) return false;
+        resolve();
+        setTimeout(() => importResult(res));
+      } }
+    ]).then(() => resolve());
+    setTimeout(() => {
+      const tx = $('#impTx'), pv = $('#impPv');
+      if (!tx) return;
+      tx.addEventListener('input', () => { pv.innerHTML = preview(parsePasted(tx.value)); });
+      $('#tplDl').onclick = () => downloadFile('ตัวอย่างนำเข้าผู้ใช้.csv',
+        'ชื่อ-สกุล,ชื่อผู้ใช้,ตำแหน่ง,กลุ่มงาน,บทบาท,ขับรถ\nนายตัวอย่าง ใจดี,somchai,นักวิชาการสาธารณสุข,ควบคุมโรค,เจ้าหน้าที่,\nนางสาวตัวอย่าง รักงาน,,พยาบาลวิชาชีพ,ควบคุมโรค,หัวหน้ากลุ่ม,\nนายขับดี ปลอดภัย,driver1,พนักงานขับรถยนต์,บริหาร,เจ้าหน้าที่,ใช่\n', 'text/csv');
+    });
+  });
+}
+async function importResult(res) {
+  render();
+  const csv = 'ชื่อ-สกุล,ชื่อผู้ใช้,รหัส PIN เริ่มต้น\n' + res.added.map(a => `"${a.name}",${a.username},1234`).join('\n') + '\n';
+  await modal('นำเข้าเสร็จแล้ว', `
+    <div class="note g">เพิ่มผู้ใช้ ${res.added.length} คน · ทุกคนใช้รหัส PIN 1234 และต้องเปลี่ยนตอนเข้าครั้งแรก</div>
+    ${res.skipped.length ? `<div class="note y" style="margin-top:10px;display:block"><b>ข้าม ${res.skipped.length} แถว</b><br>${res.skipped.map(s => `แถว ${s.line}${s.name ? ' (' + esc(s.name) + ')' : ''}: ${esc(s.reason)}`).join('<br>')}</div>` : ''}
+    ${res.added.length ? `<div class="tw" style="max-height:240px;overflow:auto;margin-top:10px"><table class="t" style="font-size:13px"><thead><tr><th>ชื่อ-สกุล</th><th>ชื่อผู้ใช้</th></tr></thead><tbody>${res.added.map(a => `<tr><td>${esc(a.name)}</td><td><b>${esc(a.username)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}`,
+    [...(res.added.length ? [{ label: 'ดาวน์โหลดรายชื่อ + ชื่อผู้ใช้', onClick: () => { downloadFile('บัญชีผู้ใช้ใหม่.csv', csv, 'text/csv'); return false; } }] : []), { label: 'ปิด', cls: 'pri' }]);
 }
 
 /* ========= PRINT แบบ 3 ========= */
